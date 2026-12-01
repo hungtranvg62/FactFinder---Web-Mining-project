@@ -1,0 +1,127 @@
+# Notes for the Report and Slides
+
+Facts we checked, with sources, so we can write the report and slides later without searching again.
+Numbers marked **(our check)** come from our own scripts on the BEIR SciFact files.
+Last updated: 2026-12-01.
+
+## 1. How SciFact was made
+
+Source: Wadden et al., EMNLP 2020, Section 3 ([paper](https://arxiv.org/abs/2004.14974)).
+
+- **Claims come from citation sentences.** Experts read a sentence that cites another paper and wrote up to three short claims from it. They did **not** see the cited abstract, so the claims sound natural.
+- **Claims are atomic.** One claim states one finding. Compound claims were split.
+- **REFUTES examples are made by hand.** An expert wrote negations of existing claims, and tried not to use obvious words like "not".
+- **Evidence abstracts are the cited abstracts.** For each claim, all abstracts it cites were labeled.
+- **Distractors.** For each citation sentence, 5 other papers cited in a different paragraph were added to the corpus. They make search harder.
+- **Labels are per claim–abstract pair:** Supports, Refutes or NoInfo, plus the evidence sentences.
+- **Abstracts never disagree.** Paper, Section 3.3: *"Although our task definition allows for a single claim to be both supported and refuted (by different abstracts) … this never occurs in our dataset."* **(our check)** 47 claims have evidence in more than one abstract, and none of them mixes SUPPORT and CONTRADICT.
+- Inside one abstract, all evidence sentences share the same label ([allenai/scifact `doc/data.md`](https://github.com/allenai/scifact/blob/master/doc/data.md)).
+- **BEIR version.** BEIR ([Thakur et al., 2021](https://arxiv.org/abs/2104.08663)) only copied SciFact into its own file format. The 300 BEIR test claims are the original SciFact dev set, because the original test labels are hidden. The SciFact paper is the real documentation of how the data was made.
+
+## 2. Trustworthiness and limitations of SciFact
+
+Source: the SciFact paper only (Wadden et al., EMNLP 2020, 17-page version with appendix). Every fact below was checked against the PDF; the section is given in brackets. Points marked **(our inference)** are our own conclusions, not statements from the paper, so do not cite the paper for them.
+
+**Ready-to-use text for the report:**
+
+> SciFact (Wadden et al., 2020) is a reliable benchmark for scientific claim verification for several reasons. It was peer-reviewed and published at EMNLP 2020, a leading NLP conference, and it has since become a standard evaluation set, for example as part of the BEIR retrieval benchmark. Its evidence comes from good sources: seed articles were sampled only from a curated list of well-regarded journals such as Nature, Cell, JAMA, BMJ and The Lancet, and each needed at least 10 citations. The claims are natural rather than invented, because they were rewritten from real citation sentences by annotators with life-science or NLP backgrounds. Annotators did not see the cited abstract while writing, which reduces copying of its wording. The annotation process had several quality controls: in-person training, expert review of the claims, a qualification quiz for verifiers, and a rule that nobody verified their own claims. Agreement between annotators was high (Cohen's κ = 0.75 for labels and 0.71 for rationale sentences), comparable to FEVER and UKP Snopes. Finally, a claim-only model reached only 44.5% label accuracy, which suggests that the manually written negations did not introduce obvious word-level shortcuts.
+>
+> The dataset also has some limitations. First, its labels describe the relationship between a claim and one abstract (SUPPORTS, REFUTES or NOINFO), not whether the claim is true in the real world. Even papers in top journals can be wrong, and the authors note that judging global truth would require a systematic review. Second, evidence is annotated only in abstracts, so findings that appear only in a paper's full text are missed. Third, the dataset is small (1,409 claims) and focused on biomedicine, which may limit how well models generalize to other scientific fields. Fourth, REFUTES examples were created artificially by negating claims, mostly by reversing the direction of an effect, so they may not reflect how contradictions naturally appear in the literature; every claim also has a single label, although real claims can have both supporting and refuting evidence. Lastly, the corpus is small (5,183 abstracts) and relies on the assumption that distractor abstracts contain no evidence. The paper does not say whether distractors were filtered by journal quality, and unlabeled relevant abstracts could still produce some false negatives in retrieval evaluation.
+
+**Fact check, point by point:**
+
+| Point | Where in the paper | Status |
+| --- | --- | --- |
+| Seed articles from a curated list of well-regarded journals (Cell, Nature, JAMA, BMJ, …), at least 10 citations | §3.1; full list in Appendix C.1 | Stated |
+| Only **seed** articles come from that list. Co-cited and distractor abstracts can come from any journal. | §3.1 | Stated (by how the corpus is built) |
+| Claims rewritten from citation sentences; writers did not see the cited abstract | §3.2 | Stated |
+| Writers: 4 NLP experts, 15 life-science undergraduates, 4 life-science graduate students | §3.2 | Stated |
+| In-person training, expert monitoring of claims | Appendix C.3 | Stated |
+| 10-question quiz for verifiers; nobody verified their own claims | §3.3, Appendix C.3 | Stated |
+| κ = 0.75 for labels (232 re-annotated pairs), 0.71 for rationales | §3.3 | Stated |
+| FEVER reports 0.68 (Fleiss' κ, a different measure) and UKP Snopes 0.70 | §3.3 | Stated. The paper says "comparable", so we wrote "comparable", not "better". |
+| Claim-only model: 44.5% label accuracy | Table 3 (on the SciFact dev set) | Stated |
+| Negations written by an NLP expert, avoiding obvious words like "not"; most reverse the effect direction | §3.2, Appendix C.3 | Stated |
+| Labels are per claim–abstract pair; global truth "requires a systematic review" | §2 | Stated |
+| A claim can be both supported and refuted by different abstracts, but "this never occurs in our dataset" | §3.3 | Stated |
+| Distractors are "unlikely to be a source of false negative retrievals", because the citing authors knew them and chose not to cite them | Appendix (distractor abstracts) | Stated |
+| Evidence only in abstracts, so findings only in the full text are missed | — | **(our inference)**: true by design, but the paper does not list it as a limitation |
+| Small and biomedical, so it may not generalize to other fields | — | **(our inference)**: the sizes are stated (§3), the conclusion is ours |
+| Unlabeled relevant abstracts could still cause some false negatives | — | **(our inference)**: the paper argues the risk is low |
+
+**What this means for our project:**
+- Our system answers "does the research literature support this claim?", not "is this claim true?".
+- In our BEIR version, REFUTES is called CONTRADICT and NOINFO claims have an empty `metadata` field (we call them NOT_ENOUGH_INFO).
+- "A claim-only model got 44.5%" is a useful check for our RAG step: our "no retrieval" input (the LLM sees only the claim) should also score low. If it scores high, the LLM is using its own background knowledge, not the abstracts.
+
+## 3. Dataset numbers (our check)
+
+| What | Number |
+| --- | --- |
+| Abstracts | 5,183, about 200 words each (26 to 1,524), about 9 sentences |
+| Abstracts that are correct for at least one claim | 667 (the rest are distractors) |
+| Abstracts longer than 400 words | 128. Neural models read at most 512 tokens, so the end of these is cut off. |
+| Claims | 1,109 = 809 BEIR train + 300 BEIR test |
+| Our split | train 709, dev 100 (stratified, seed 42), test 300 |
+| Claim length | about 12 words (3 to 39) |
+| Correct abstracts per test claim | 1 for 277 claims, 2 for 14, 3 for 4, 4 for 3, 5 for 2. So P@10 is at most about 0.1. |
+| Test labels | 124 SUPPORT, 64 CONTRADICT, 112 NOT ENOUGH INFO |
+| Test pairs with evidence sentences | 209 of 339 |
+| Word overlap, claim vs. its correct abstract (no stopwords) | about 50% on average. 80 of 339 test pairs share less than 30%. |
+| Test claims with a number | 114 |
+| Test claims with a negation word | 26 |
+
+The low word overlap is the main reason to expect neural methods to beat BM25: they can match meaning, not only the same words.
+
+## 4. Data problem: duplicate claims across splits (our check)
+
+| Test claim | Copy | Where the copy is | Text |
+| --- | --- | --- | --- |
+| 870 | 871 | our train (709) | "Obesity decreases life quality." |
+| 1292 | 1291 | our dev (100) | "There is no association between HNF4A mutations and diabetes" |
+
+Both copies have the same correct abstract as the test claim. This is a small leak (test information in data we tune or train on).
+
+**Decision still open:** remove 871 and 1291 in `data.py`. This needs all 3 members to agree, and it changes the dev fingerprint (`e7136399`). Whatever we decide, mention it in the report.
+
+## 5. Example claims for the slides and report
+
+| Use it for | Claim (id) | Correct abstract and evidence |
+| --- | --- | --- |
+| Input/output example, SUPPORT | "Hypoglycemia increases the risk of dementia." (539) | *Hypoglycemic episodes and risk of dementia in older patients with type 2 diabetes mellitus.* Sentence 11: "a history of severe hypoglycemic episodes was associated with a greater risk of dementia." |
+| SUPPORT with numbers | "1/2000 in UK have abnormal PrP positivity." (5) | Sentence 4: "16 [of 32,441 samples] were positive for abnormal PrP … 493 per million." |
+| CONTRADICT, same words but opposite meaning | "ALDH1 expression is associated with better breast cancer outcomes." (51) | Sentence 4: "expression of ALDH1 … correlated with poor prognosis." Easy to find, hard to judge. |
+| NOT ENOUGH INFO, almost no shared words | "0-dimensional biomaterials show inductive properties." (1) | *New opportunities: the use of nanotechnologies to manipulate and track stem cells.* Hard for BM25. |
+| Two abstracts, both CONTRADICT | "Activation of PPM1D enhances p53 function." (69) | Abstracts 5956380 and 4414547 |
+
+## 6. Methods notes
+
+- **First stage** searches all 5,183 abstracts and returns the top 100 per claim (TF-IDF, BM25, RM3, LSI, bge, MedCPT, SPLADE). **Second stage** only re-orders those 100 (fusion, reranker).
+- **Fusion.** The lecture's "Reciprocal Ranking" (slide 57) is RRF with k = 0. Standard RRF uses 1/(60 + rank) ([Cormack et al., 2009](https://dl.acm.org/doi/10.1145/1571941.1572114)). Score fusion (CombSUM, CombMNZ) needs score normalization, because BM25 scores are about 10 to 30 but cosine scores are 0 to 1.
+- **MedCPT** ([model card](https://huggingface.co/ncbi/MedCPT-Article-Encoder), [paper](https://arxiv.org/abs/2307.00589), [code](https://github.com/ncbi/medcpt)):
+  - Two encoders, both started from PubMedBERT: the Query Encoder for claims, the Article Encoder for title + abstract. Output: a 768-number vector from the [CLS] token.
+  - Trained on 255 million query–article pairs from PubMed search logs. SciFact abstracts are PubMed papers, so MedCPT has probably seen many of them. It never saw SciFact's claims or labels. Say this in one sentence in the report.
+  - The released model is slightly different from the version in the paper.
+- **Fine-tuning (optional).** Fine-tune the cross-encoder reranker, not bge, because bge would need the whole corpus re-embedded after each run. Hard negatives come from `runs/train/ref_bm25.trec`. Expect a small gain at most, because there are only about 700 training claims. Remove claim 871 (and 1291) first.
+
+## 7. Evaluation notes
+
+- **Published numbers on the test set (NDCG@10):** BM25 flat 0.679, BM25 multifield 0.665, bge-base-en-v1.5 0.741, SPLADE-v3 0.714 ([Pyserini BEIR results](https://castorini.github.io/pyserini/2cr/beir.html)). If our BM25 is in 0.665 to 0.679, our setup matches published work.
+- **Dev set:** used many times, to test code, choose settings (LSI's k, RM3, RRF's k, fusion weights, optional BM25 k1 and b) and test the RAG prompt. Dev scores are a little too positive, so we never report them as final results.
+- **Test set:** used once at the end and only read: final runs, all metrics, t-tests, RAG with 4 inputs, error analysis by claim group.
+- **Same metrics for every method.** Exceptions: index size exists only for first-stage methods, and a second-stage method's query time includes its first stage.
+- **BM25 tuning is optional.** Pyserini's defaults (k1 = 0.9, b = 0.4) already match published scores. The lecture shows the Okapi formula (slide 12) but not how to choose k1 and b.
+- **Not in the lecture, so explain in 1–2 sentences in the report:** NDCG, MRR, the paired t-test, tuning on a dev set.
+
+## 8. Limitations to write in the report
+
+1. The data shows what papers say, not what is true (section 2).
+2. One dataset, biomedical only, and small: 300 test claims.
+3. Evidence is only in abstracts, not full papers (section 2).
+4. CONTRADICT claims were written by hand as negations, so they may not look like real contradictions in the literature (section 2).
+5. 112 of 300 test claims have no evidence, so NOT ENOUGH INFO is a large class.
+6. Two test claims have copies in our train and dev claims (section 4).
+7. Neural models cut abstracts longer than 512 tokens (128 abstracts).
+8. MedCPT has probably seen SciFact's abstracts during training (section 6).
+9. Dev has only 100 claims, so small dev differences can be luck.
+10. Some relevant abstracts may be unlabeled, so a method can be punished for a correct result (false negatives). The paper argues this risk is low (section 2).
