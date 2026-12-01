@@ -8,6 +8,7 @@ Classical vs. neural retrieval for scientific claim verification on BEIR SciFact
 | --- | --- |
 | [docs/FactFinder Team Plan v2.md](docs/FactFinder%20Team%20Plan%20v2.md) | The full plan: methods, roles, dataset, evaluation, timeline |
 | [docs/rules.md](docs/rules.md) | GitHub rules: branches, commits, Pull Requests, what never to push |
+| [docs/report-notes.md](docs/report-notes.md) | Checked facts, numbers, examples and limitations for the report and slides |
 | [.env.example](.env.example) | Template for your API keys. Copy it to `.env`. |
 
 ## Setup

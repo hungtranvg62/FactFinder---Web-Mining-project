@@ -1,0 +1,218 @@
+% Build: run `.\build.ps1` in this folder (or `pdflatex proposal.tex` TWICE).
+% One pdflatex pass leaves "??" where Figure, Table and [citation] numbers should be.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hmargin=2.5cm, vmargin=2.2cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[colorlinks=true, linkcolor=blue!55!black, citecolor=blue!55!black, urlcolor=blue!55!black]{hyperref}
+
+\setlist{nosep, leftmargin=1.4em}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{\vspace{-1.4cm}\textbf{FactFinder: Comparing Classical and Neural\\
+Search Methods for Scientific Claim Verification}\\[0.4em]
+\large Project proposal --- IT4868E Web Mining}
+\author{Tran Vuong Hung (leader) \and Tran Ngoc Tuan \and Nguyen Hoai Anh}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+
+% ------------------------------------------------------------------
+\section{Problem}
+
+Many scientific claims on the web are hard to check, for example
+``\emph{Hypoglycemia increases the risk of dementia}'' (a real claim from our dataset). To check a claim, a system must first
+\emph{find} the research abstracts that talk about it, and then \emph{decide} if they support
+the claim or not. The first step is an information retrieval problem, which is the topic of
+Lecture~2.
+
+\textbf{Input:} one claim, written as a short sentence.
+\textbf{Output:} (1) a ranked list of the abstracts most related to the claim, best first;
+(2) an answer, SUPPORTS, REFUTES or NOT ENOUGH INFO, with the evidence sentences from the
+abstracts. For the claim above, the correct output is the abstract ``\emph{Hypoglycemic
+episodes and risk of dementia in older patients with type 2 diabetes mellitus}'' at rank 1,
+and the answer SUPPORTS.
+
+The lecture teaches classical methods such as TF-IDF, BM25 and LSI. Modern search systems
+also use neural models. Our project puts both families on the same dataset, with the same
+evaluation, to see where each one is strong or weak. We want to answer five questions:
+
+\begin{enumerate}[label=\textbf{Q\arabic*.}, leftmargin=2.6em]
+  \item How do classical methods compare with neural methods?
+  \item Does pseudo-relevance feedback (RM3) help BM25?
+  \item Does combining a lexical ranking and a neural ranking beat each one alone, and which
+        combination method from the lecture works best?
+  \item Does a second-stage reranker improve the top 10 results, and how much slower is it?
+  \item Does better search lead to better claim verification, when an LLM reads the results?
+\end{enumerate}
+
+% ------------------------------------------------------------------
+\section{Dataset}
+
+We use \textbf{SciFact}~\cite{wadden2020} in the version from the BEIR
+benchmark~\cite{thakur2021}. It has 5,183 biomedical abstracts and 1,109 claims written by
+experts. For each claim, experts marked which abstracts are relevant and if they support or
+contradict the claim. We chose it because many papers report results on it, so we can check our numbers
+against theirs.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Part} & \textbf{Size} & \textbf{Use} \\
+\midrule
+Corpus & 5,183 abstracts & The collection we search in \\
+Dev    & 100 claims & Tuning settings. Taken from the training claims with a fixed seed. \\
+Train  & 709 claims & Not used in the main plan (kept for optional fine-tuning) \\
+Test   & 300 claims & Final results only (339 relevant claim--abstract pairs) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+SciFact has no official dev set, so we make our own. Of the 300 test claims, 124 are
+supported, 64 are contradicted, and 112 have no evidence in the corpus.
+
+% ------------------------------------------------------------------
+\section{Techniques}
+
+Figure~\ref{fig:architecture} shows the system. Each block is one module with one owner.
+A first-stage method searches the whole corpus and returns the top 100 abstracts for each
+claim. A second-stage method improves this list. Then an LLM reads the top 3 abstracts and
+gives an answer: SUPPORTS, REFUTES or NOT ENOUGH INFO. Table~\ref{tab:methods} lists the
+methods.
+
+\begin{figure}[t]
+  \centering
+  \input{architecture}
+  \caption{Architecture of FactFinder, split by module. One module is one code folder with
+  one owner. Modules pass only \emph{run files} (ranked lists) to each other, so each member
+  can work without waiting for the others.}
+  \label{fig:architecture}
+\end{figure}
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Methods we will implement. Methods marked with $\star$ are in the lecture.}
+\label{tab:methods}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Module} & \textbf{Method} & \textbf{Short description} \\
+\midrule
+Lexical & TF-IDF + cosine $\star$ & Vector space model \\
+ & BM25 $\star$ & The Okapi formula, our baseline ($k_1$ and $b$ tuned on dev) \\
+ & BM25 + RM3 $\star$ & Pseudo-relevance feedback: adds words from the top results \\
+ & LSI $\star$ & SVD on the TF-IDF matrix, with several values of $k$ \\
+\addlinespace
+Neural & bge-base + FAISS & Dense vectors from a general pre-trained model \\
+ & MedCPT & Dense vectors from a model trained on biomedical text \\
+ & SPLADE & Sparse vectors with word weights learned by a neural model \\
+\addlinespace
+Second stage & Rank fusion $\star$ & RRF~\cite{cormack2009} of BM25 and dense, compared with
+  CombSUM, CombMNZ, Borda \\
+ & Cross-encoder reranker & Reads the claim and an abstract together; re-scores the BM25 top 100 \\
+\addlinespace
+Answer & RAG claim check & An LLM reads the top 3 abstracts and says if the claim is supported \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All neural models are used pre-trained; we do not train any model in the main plan. If we
+have time, we will fine-tune the reranker on the 709 training claims as an extension. We
+also build a small Gradio web app, where a user types a claim, compares the results of
+different methods side by side, and runs the claim check.
+
+% ------------------------------------------------------------------
+\section{Evaluation}
+
+\textbf{Retrieval.} The main score is NDCG@10 on the 300 test claims, which is the standard
+score for this dataset. We also report Recall@100, MRR@10, and the lecture metrics MAP, P@10
+and the P-R curve. For cost, we report the time per query and the index size. A paired
+t-test against BM25 shows if a difference is real or only luck.
+
+\textbf{Baseline.} BM25 is the baseline for every method. Published BM25 results on this
+dataset are between 0.665~\cite{thakur2021} and 0.679~\cite{lin2021} NDCG@10. If our BM25 is in
+this range, our setup is correct.
+
+\textbf{Fair comparison.} All methods use the same corpus, the same test claims, the same
+output format and the same evaluation script. We tune only on the dev claims and run the
+test claims once, at the end.
+
+\textbf{Claim check.} We report accuracy and macro-F1 for four inputs: no abstracts,
+the BM25 top 3, the top 3 of our best method, and the correct abstracts. This shows how
+much the search quality changes the final answer (Q5).
+
+\textbf{Error analysis.} We split the test claims into groups, for example claims with
+numbers or gene names, and show which family of methods wins in each group.
+
+% ------------------------------------------------------------------
+\section{Teamwork on GitHub}
+
+The code is at \url{https://github.com/hungtranvg62/FactFinder---Web-Mining-project}.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Member} & \textbf{Part} & \textbf{Work} \\
+\midrule
+Tran Vuong Hung & Shared code, neural retrieval & Data and evaluation scripts; bge, MedCPT, SPLADE \\
+Tran Ngoc Tuan & Lexical retrieval & TF-IDF, BM25, RM3, LSI; error analysis \\
+Nguyen Hoai Anh & Second stage, RAG, app & Rank fusion, reranker, claim check, Gradio app \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Our rules:
+\begin{itemize}
+  \item \textbf{One folder per member.} Each member works only in their own folder, so
+        our code does not conflict.
+  \item \textbf{One command for the data.} \code{python src/common/data.py} downloads the
+        dataset, checks its MD5 and makes the splits. It prints a short code (a fingerprint
+        of the dev split) that must be the same for all three members.
+  \item \textbf{No commits to \code{main}.} Each task has its own branch, named like
+        \code{feature/hung-dense-bge}. A branch is merged through a Pull Request, after the
+        leader approves it.
+  \item \textbf{Automatic checks.} On every Pull Request, GitHub Actions checks the branch
+        name, the commit messages, and that no data, model files or API keys are pushed.
+\end{itemize}
+The repository, the data script and the automatic checks are already working.
+
+% ------------------------------------------------------------------
+\section{Questions for the teacher}
+
+The project takes six weeks. We would like your feedback on three points:
+\begin{enumerate}
+  \item Is the number of methods right for a group of three, or should we add or remove some?
+  \item We use pre-trained neural models and do not train them. Is this acceptable, or
+        should fine-tuning be a main part of the project?
+\end{enumerate}
+
+% ------------------------------------------------------------------
+\begin{thebibliography}{9}\footnotesize\setlength{\itemsep}{1pt}
+\bibitem{wadden2020} D.~Wadden, S.~Lin, K.~Lo, L.~L.~Wang, M.~van Zuylen, A.~Cohan and
+  H.~Hajishirzi. Fact or Fiction: Verifying Scientific Claims. \emph{EMNLP}, 2020.
+\bibitem{thakur2021} N.~Thakur, N.~Reimers, A.~R\"uckl\'e, A.~Srivastava and I.~Gurevych.
+  BEIR: A Heterogeneous Benchmark for Zero-shot Evaluation of Information Retrieval Models.
+  \emph{NeurIPS Datasets and Benchmarks}, 2021.
+\bibitem{cormack2009} G.~V.~Cormack, C.~L.~A.~Clarke and S.~B\"uttcher. Reciprocal Rank
+  Fusion Outperforms Condorcet and Individual Rank Learning Methods. \emph{SIGIR}, 2009.
+\bibitem{lin2021} J.~Lin, X.~Ma, S.-C.~Lin, J.-H.~Yang, R.~Pradeep and R.~Nogueira.
+  Pyserini: A Python Toolkit for Reproducible Information Retrieval Research with Sparse and
+  Dense Representations. \emph{SIGIR}, 2021.
+\end{thebibliography}
+
+\end{document}

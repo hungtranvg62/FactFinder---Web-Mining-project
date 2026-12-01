@@ -1,0 +1,116 @@
+% FactFinder architecture, split by module (one module = one code folder).
+%
+% This file holds only the picture. Use it in a document with:
+%     \usepackage{tikz}
+%     \usetikzlibrary{arrows.meta}
+%     ...
+%     \input{architecture}
+% To get the picture alone as a PDF (for slides), compile architecture_standalone.tex.
+% The picture is 15.9 cm wide. All text is real text, so it can be selected and searched.
+\begingroup
+\definecolor{ffcommon}{HTML}{55606B}  % shared code, evaluation
+\definecolor{fflexical}{HTML}{2F6DB5}
+\definecolor{ffneural}{HTML}{C9731F}
+\definecolor{fffusion}{HTML}{3A8556}
+\definecolor{ffrag}{HTML}{7650A0}
+\definecolor{ffapp}{HTML}{1C8585}
+%
+% Fixed font sizes, so the picture looks the same in a 10pt, 11pt or 12pt document.
+\newcommand{\ffsmall}{\fontsize{7}{8.4}\selectfont}
+\newcommand{\ffnormal}{\fontsize{8}{9.6}\selectfont}
+%
+% \ffmodule{name}{colour}{x}{y}{width}{height}{title}{folder}{owner}
+\newcommand{\ffmodule}[9]{%
+  \node[module=#2, minimum width=#5cm, minimum height=#6cm] (#1) at (#3,#4) {};
+  \node[mtitle=#2] at ([shift={(1.6mm,-1.5mm)}]#1.north west)
+    {#7\hspace{0.7em}{\normalfont\ttfamily\ffsmall #8}};
+  \node[owner=#2] at ([shift={(-1.6mm,-1.7mm)}]#1.north east) {#9};
+}
+% \ffitem{name}{colour}{x}{y}{width}{text}        one-line box
+% \ffitemtwo{name}{colour}{x}{y}{width}{text}     two-line box
+\newcommand{\ffitem}[6]{\node[item=#2, minimum width=#5cm] (#1) at (#3,#4) {#6};}
+\newcommand{\ffitemtwo}[6]{\node[item=#2, minimum width=#5cm, minimum height=8.5mm] (#1) at (#3,#4) {#6};}
+%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    font=\sffamily\ffsmall,
+    module/.style={draw=#1, fill=#1!7, line width=0.7pt, rounded corners=3pt,
+                   inner sep=0pt, outer sep=0pt, anchor=north west},
+    item/.style={draw=#1!80, fill=white, line width=0.5pt, rounded corners=1.5pt,
+                 inner sep=2pt, outer sep=0pt, align=center, anchor=north west,
+                 minimum height=6.2mm},
+    mtitle/.style={text=#1!75!black, font=\sffamily\ffnormal\bfseries,
+                   anchor=north west, inner sep=0pt},
+    owner/.style={text=#1!75!black, font=\sffamily\ffsmall\itshape,
+                  anchor=north east, inner sep=0pt},
+    flow/.style={-{Latex[length=1.9mm, width=1.5mm]}, line width=0.6pt, draw=black!75},
+    flabel/.style={font=\sffamily\ffsmall\itshape, text=black!70, inner sep=2pt},
+  ]
+
+  % ---------------------------------------------------------------- shared code
+  \ffmodule{common}{ffcommon}{0}{0}{11.5}{1.6}{Shared code}{src/common/}{Hung}
+  \node[item=ffcommon, dashed, minimum width=3.8cm, minimum height=8.5mm] (dataset) at (0.2,-0.58)
+    {\textbf{BEIR SciFact}\\5,183 abstracts, 1,109 claims};
+  \ffitemtwo{datapy}{ffcommon}{4.6}{-0.58}{3.2}{\texttt{data.py}\\download, MD5 check, splits}
+  \ffitemtwo{preprocess}{ffcommon}{8.4}{-0.58}{2.9}{\texttt{preprocess.py}\\stopwords, stemming}
+  \draw[flow] (dataset.east) -- (datapy.west);
+  \draw[flow] (datapy.east) -- (preprocess.west);
+
+  % ---------------------------------------------------------------- first stage
+  \node[draw=black!55, dashed, line width=0.6pt, rounded corners=4pt, inner sep=0pt, outer sep=0pt,
+        anchor=north west, minimum width=11.5cm, minimum height=2.85cm] (first) at (0,-2.35) {};
+  \node[font=\sffamily\ffnormal\bfseries, text=black!75, anchor=north, inner sep=0pt]
+    at (5.75,-2.5) {First-stage retrieval};
+
+  \ffmodule{lexical}{fflexical}{0.2}{-2.9}{5.4}{2.12}{Lexical}{src/lexical/}{Tuan}
+  \ffitem{tfidf}{fflexical}{0.4}{-3.4}{2.4}{TF-IDF + cosine}
+  \ffitem{bm25}{fflexical}{3.0}{-3.4}{2.4}{BM25}
+  \ffitem{rm3}{fflexical}{0.4}{-4.17}{2.4}{BM25 + RM3}
+  \ffitem{lsi}{fflexical}{3.0}{-4.17}{2.4}{LSI}
+
+  \ffmodule{neural}{ffneural}{5.9}{-2.9}{5.4}{2.12}{Neural}{src/neural/}{Hung}
+  \ffitem{bge}{ffneural}{6.1}{-3.4}{2.4}{bge-base + FAISS}
+  \ffitem{medcpt}{ffneural}{8.7}{-3.4}{2.4}{MedCPT}
+  \ffitem{splade}{ffneural}{6.1}{-4.17}{5.0}{SPLADE (neural sparse)}
+
+  \draw[flow] (2.9,-1.6) -- node[flabel, right, pos=0.28] {stemmed text} (2.9,-2.9);
+  \draw[flow] (8.6,-1.6) -- node[flabel, right, pos=0.28] {raw text} (8.6,-2.9);
+
+  % ---------------------------------------------------------------- second stage
+  \ffmodule{second}{fffusion}{0}{-5.95}{11.5}{1.6}{Second stage}{src/fusion\_rerank/}{Hoai Anh}
+  \ffitemtwo{fusion}{fffusion}{0.2}{-6.53}{5.4}{\textbf{Rank fusion}\\RRF of the BM25 and dense lists}
+  \ffitemtwo{rerank}{fffusion}{5.9}{-6.53}{5.4}{\textbf{Cross-encoder reranker}\\re-scores the BM25 top 100}
+
+  \draw[flow] (5.75,-5.2) -- node[flabel, right] {run files (TREC format), top 100 abstracts per claim} (5.75,-5.95);
+
+  % ---------------------------------------------------------------- app and RAG
+  \ffmodule{app}{ffapp}{0}{-8.3}{4.6}{1.6}{Demo app}{app/}{Hoai Anh}
+  \ffitemtwo{gradio}{ffapp}{0.2}{-8.88}{4.2}{\textbf{Gradio}\\search, compare, check a claim}
+
+  \ffmodule{rag}{ffrag}{5.3}{-8.3}{6.2}{1.6}{RAG claim check}{src/rag/}{Hoai Anh}
+  \ffitemtwo{llm}{ffrag}{5.5}{-8.88}{5.8}{\textbf{LLM} reads the top 3 abstracts\\SUPPORTS / REFUTES / NOT ENOUGH INFO}
+
+  \draw[flow] (2.3,-7.55) -- node[flabel, right] {ranked abstracts} (2.3,-8.3);
+  \draw[flow] (8.4,-7.55) -- node[flabel, right] {top 3 abstracts} (8.4,-8.3);
+  \draw[flow] (5.3,-9.3) -- (4.6,-9.3);
+
+  % ---------------------------------------------------------------- evaluation
+  \node[module=ffcommon, minimum width=3.2cm, minimum height=7.55cm] (eval) at (12.7,-2.35) {};
+  \node[mtitle=ffcommon] at ([shift={(1.6mm,-1.5mm)}]eval.north west) {Evaluation};
+  \node[owner=ffcommon] at ([shift={(-1.6mm,-1.7mm)}]eval.north east) {Hung};
+  \node[font=\ttfamily\ffsmall, text=ffcommon!75!black, anchor=north west, inner sep=0pt]
+    at ([shift={(1.6mm,-5.6mm)}]eval.north west) {src/common/evaluate.py};
+
+  \ffitem{m1}{ffcommon}{12.9}{-3.4}{2.8}{\textbf{NDCG@10} (main score)}
+  \ffitem{m2}{ffcommon}{12.9}{-4.17}{2.8}{Recall@100}
+  \ffitem{m3}{ffcommon}{12.9}{-4.94}{2.8}{MRR@10, MAP, P@10}
+  \ffitem{m4}{ffcommon}{12.9}{-5.71}{2.8}{P-R curve}
+  \ffitem{m5}{ffcommon}{12.9}{-6.48}{2.8}{Paired t-test vs.\ BM25}
+  \ffitem{m6}{ffcommon}{12.9}{-7.25}{2.8}{Query time, index size}
+  \ffitemtwo{m7}{ffcommon}{12.9}{-8.88}{2.8}{\textbf{Claim check}\\accuracy, macro-F1}
+
+  \draw[flow] (11.5,-3.96) -- node[flabel, above] {run files} (12.7,-3.96);
+  \draw[flow] (11.5,-6.75) -- node[flabel, above] {run files} (12.7,-6.75);
+  \draw[flow] (11.5,-9.3) -- node[flabel, above] {answers} (12.7,-9.3);
+\end{tikzpicture}
+\endgroup
