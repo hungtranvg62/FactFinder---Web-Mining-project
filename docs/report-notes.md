@@ -73,16 +73,27 @@ Source: the SciFact paper only (Wadden et al., EMNLP 2020, 17-page version with 
 
 The low word overlap is the main reason to expect neural methods to beat BM25: they can match meaning, not only the same words.
 
-## 4. Data problem: duplicate claims across splits (our check)
+## 4. Data problem: train and test claims share abstracts (our check)
 
-| Test claim | Copy | Where the copy is | Text |
-| --- | --- | --- | --- |
-| 870 | 871 | our train (709) | "Obesity decreases life quality." |
-| 1292 | 1291 | our dev (100) | "There is no association between HNF4A mutations and diabetes" |
+SciFact makes several claims from one citation sentence, and also writes a negated copy of a claim. BEIR's split puts these "sibling" claims on both sides, so many test claims have a sibling in train or dev **with the same correct abstract**.
 
-Both copies have the same correct abstract as the test claim. This is a small leak (test information in data we tune or train on).
+| What | Count |
+| --- | --- |
+| Test claims whose correct abstract is also correct for a train or dev claim | **196 of 300** |
+| Our train claims that share a correct abstract with a test claim | 227 of 709 |
+| Our dev claims that share a correct abstract with a test claim | 45 of 100 |
+| Exact text copies | 2: test 870 = train 871, test 1292 = dev 1291 |
 
-**Decision still open:** remove 871 and 1291 in `data.py`. This needs all 3 members to agree, and it changes the dev fingerprint (`e7136399`). Whatever we decide, mention it in the report.
+Examples (test claim → its sibling, both with the same correct abstract):
+- 870 "Obesity decreases life quality." → 871, the exact same text.
+- 294 "Crossover hot spots are **not** found within gene promoters …" → 293, the same claim without "not".
+- 1270 "The risk of **male** prisoners harming themselves is ten times that of **female** prisoners." → 1269, with male and female swapped.
+
+**What it means:**
+- **Zero-shot methods (our main plan): no problem.** BM25, bge, MedCPT, SPLADE and the pre-trained reranker never learn from train claims, and tuning a few settings on dev cannot memorize abstracts. Every published BEIR SciFact result has the same overlap, so our numbers stay comparable.
+- **Fine-tuning (optional RQ6): a big leak.** A reranker trained on all train claims learns that 196 of the test claims' correct abstracts are "relevant" before it is tested, so its test score would look too good. If we fine-tune, train only on the train claims whose correct abstracts are **not** in the test qrels (about 482 of 709), and say so in the report.
+
+**Decision:** keep `data.py` and the dev fingerprint (`e7136399`) as they are. Removing only the 2 exact copies would not fix the real issue, which is the 196 shared abstracts. Explain this in the report.
 
 ## 5. Example claims for the slides and report
 
@@ -102,7 +113,7 @@ Both copies have the same correct abstract as the test claim. This is a small le
   - Two encoders, both started from PubMedBERT: the Query Encoder for claims, the Article Encoder for title + abstract. Output: a 768-number vector from the [CLS] token.
   - Trained on 255 million query–article pairs from PubMed search logs. SciFact abstracts are PubMed papers, so MedCPT has probably seen many of them. It never saw SciFact's claims or labels. Say this in one sentence in the report.
   - The released model is slightly different from the version in the paper.
-- **Fine-tuning (optional).** Fine-tune the cross-encoder reranker, not bge, because bge would need the whole corpus re-embedded after each run. Hard negatives come from `runs/train/ref_bm25.trec`. Expect a small gain at most, because there are only about 700 training claims. Remove claim 871 (and 1291) first.
+- **Fine-tuning (optional).** Fine-tune the cross-encoder reranker, not bge, because bge would need the whole corpus re-embedded after each run. Hard negatives come from `runs/train/ref_bm25.trec`. Expect a small gain at most, because there are only about 700 training claims. Train only on train claims whose correct abstracts are not in the test qrels (about 482), or the test score will be too high (section 4).
 
 ## 7. Evaluation notes
 
@@ -120,7 +131,7 @@ Both copies have the same correct abstract as the test claim. This is a small le
 3. Evidence is only in abstracts, not full papers (section 2).
 4. CONTRADICT claims were written by hand as negations, so they may not look like real contradictions in the literature (section 2).
 5. 112 of 300 test claims have no evidence, so NOT ENOUGH INFO is a large class.
-6. Two test claims have copies in our train and dev claims (section 4).
+6. 196 of 300 test claims share their correct abstract with a train or dev claim (section 4). This does not affect zero-shot methods, but it would inflate a fine-tuned model.
 7. Neural models cut abstracts longer than 512 tokens (128 abstracts).
 8. MedCPT has probably seen SciFact's abstracts during training (section 6).
 9. Dev has only 100 claims, so small dev differences can be luck.
