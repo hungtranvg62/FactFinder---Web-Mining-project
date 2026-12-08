@@ -113,6 +113,11 @@ Examples (test claim → its sibling, both with the same correct abstract):
   - Two encoders, both started from PubMedBERT: the Query Encoder for claims, the Article Encoder for title + abstract. Output: a 768-number vector from the [CLS] token.
   - Trained on 255 million query–article pairs from PubMed search logs. SciFact abstracts are PubMed papers, so MedCPT has probably seen many of them. It never saw SciFact's claims or labels. Say this in one sentence in the report.
   - The released model is slightly different from the version in the paper.
+  - **Our setup** (`src/neural/medcpt.py`): the abstract goes in as a [title, abstract] pair, as in the model card, not as one string. Scores are the raw dot product with FAISS `IndexFlatIP`, no normalization, as in the paper. Retriever only, without MedCPT's own re-ranker.
+  - **Dev result (2026-12-08, 100 claims, not final):** NDCG@10 0.699, between bge (0.743, p = 0.035) and `ref_bm25` (0.646, p = 0.021). Recall@100 0.98, the highest of all methods so far (bge 0.96, BM25 0.92).
+  - **bge beating MedCPT is expected, not a bug.** On test, the paper gives MedCPT's retriever 0.724 (Table 1), and Pyserini gives bge-base 0.741. A broken setup would score near 0, like untrained PubMedBERT (0.010 in the paper).
+  - **Possible reason (our guess, not tested):** MedCPT learned from PubMed searches, which are short keywords ("diabetes treatment"). SciFact claims are full sentences ("Bcp1 is a chaperone for Rpl23.").
+  - **For the report:** a biomedical model is not automatically better on biomedical claims. MedCPT ranks the top 10 worse than bge but finds more correct abstracts in the top 100, so it may be a good input for fusion or the reranker. Example: claim 173 ("Bcp1 is a chaperone for Rpl23.") has its correct abstract at rank 67 in MedCPT, and outside the top 100 in bge and BM25.
 - **Fine-tuning (optional).** Fine-tune the cross-encoder reranker, not bge, because bge would need the whole corpus re-embedded after each run. Hard negatives come from `runs/train/ref_bm25.trec`. Expect a small gain at most, because there are only about 700 training claims. Train only on train claims whose correct abstracts are not in the test qrels (about 482), or the test score will be too high (section 4).
 
 ## 7. Evaluation notes
