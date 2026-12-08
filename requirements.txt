@@ -5,3 +5,4 @@ pyserini
 scikit-learn
 faiss-cpu
 tqdm
+sentence-transformers>=3.0
