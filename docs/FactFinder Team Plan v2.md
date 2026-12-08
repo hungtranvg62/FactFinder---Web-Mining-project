@@ -19,6 +19,7 @@ FactFinder compares classical and neural search methods for scientific claim ver
 - Hung is the starter: he downloads and preprocesses the dataset, then freezes the shared code (3 files) by day 4 of week 1.
 - Only Tuan needs Java and Pyserini.
 - Fine-tuning the reranker is an optional extension, and the code leaves space for it.
+- Update (Dec 8, 2026): EDA moves from Tuan to Hung.
 
 **Research questions**
 
@@ -66,8 +67,8 @@ Each member owns one stage of the pipeline and one code folder. Hung and Tuan bo
 
 | Member                   | Part                               | Tasks                                                                                                                                                     | Tools                                                   | Code folder                                    |
 | ------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------- |
-| Tran Vuong Hung (leader) | Shared code + neural retrieval     | Starter: dataset download, preprocessing, dev split, evaluation script. Then bge-base + FAISS, MedCPT, SPLADE. In week 5: merge results, t-tests, charts. | sentence-transformers, FAISS, Hugging Face, Colab GPU   | `src/common/`, `src/neural/`               |
-| Tran Ngoc Tuan           | Lexical retrieval + reference runs | Pyserini reference runs, EDA. Then TF-IDF, BM25, RM3, LSI. In week 5: error analysis by claim type.                                                       | Pyserini (Java 21), scikit-learn, nltk, CPU only        | `src/lexical/`                               |
+| Tran Vuong Hung (leader) | Shared code + neural retrieval     | Starter: dataset download, preprocessing, dev split, evaluation script. EDA. Then bge-base + FAISS, MedCPT, SPLADE. In week 5: merge results, t-tests, charts. | sentence-transformers, FAISS, Hugging Face, Colab GPU   | `src/common/`, `src/neural/`               |
+| Tran Ngoc Tuan           | Lexical retrieval + reference runs | Pyserini reference runs. Then TF-IDF, BM25, RM3, LSI. In week 5: error analysis by claim type.                                                       | Pyserini (Java 21), scikit-learn, nltk, CPU only        | `src/lexical/`                               |
 | Nguyen Hoai Anh          | Second stage, RAG, app             | RRF, cross-encoder reranker, RAG claim check, Gradio app.                                                                                                 | ranx, sentence-transformers, Gemini or Groq API, Gradio | `src/fusion_rerank/`, `src/rag/`, `app/` |
 
 **How the parts stay independent**
@@ -220,7 +221,7 @@ Week 1 freezes the shared code, week 4 ends with all final runs and the checkpoi
 
 | Week | Hung (starter + neural)                                                                                                                                                   | Tuan (lexical)                                                                                         | Hoai Anh (second stage, RAG, app)                                |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| 1    | Repo. Download and preprocess SciFact (`data.py`, `preprocess.py`), dev split, `evaluate.py`. Freeze `src/common/` by day 4. Test bge on a small sample in Colab. | Java + Pyserini setup. Reference runs (BM25, BGE) for dev, test and train. EDA once the data is ready. | Read papers, get the LLM API key, Gradio skeleton.               |
+| 1    | Repo. Download and preprocess SciFact (`data.py`, `preprocess.py`), dev split, `evaluate.py`. Freeze `src/common/` by day 4. Test bge on a small sample in Colab. EDA once the data is ready. | Java + Pyserini setup. Reference runs (BM25, BGE) for dev, test and train. | Read papers, get the LLM API key, Gradio skeleton.               |
 | 2    | Dense retrieval: bge-base + FAISS                                                                                                                                         | TF-IDF, BM25 (tune k1, b)                                                                              | RRF on the reference runs. App shows the two reference methods.  |
 | 3    | MedCPT, SPLADE                                                                                                                                                            | BM25 + RM3, LSI                                                                                        | Reranker on the BM25 top 100                                     |
 | 4    | Final test runs. Lead the checkpoint presentation.                                                                                                                        | Tuning, final test runs                                                                                | RAG on dev, then test                                            |
@@ -258,6 +259,7 @@ Open question: the week numbers here count from the project start. Check them ag
 - [ ] Freeze `src/common/` by day 4 and tell the team
 - [ ] Set up Colab with a GPU, embed a few hundred abstracts with bge-base, and test FAISS
 - [ ] Check the model cards of bge and MedCPT: was SciFact in their training data?
+- [ ] EDA charts: abstract and claim lengths, correct abstracts per claim, word overlap between claims and abstracts
 
 **Tuan**
 
@@ -265,7 +267,6 @@ Open question: the week numbers here count from the project start. Check them ag
 - [ ] Make the Pyserini reference runs (`ref_bm25`, `ref_bge`) for dev, test and train
 - [ ] Check that `ref_bm25` scores between 0.665 and 0.68 NDCG@10 on test (after `evaluate.py` lands)
 - [ ] Run `data.py` once Hung pushes it, and confirm the files load
-- [ ] EDA charts: abstract and claim lengths, correct abstracts per claim, word overlap between claims and abstracts
 
 **Hoai Anh**
 
