@@ -8,3 +8,7 @@ tqdm
 sentence-transformers>=3.0
 torch
 transformers
+python-dotenv
+google-genai
+gradio
+ranx
