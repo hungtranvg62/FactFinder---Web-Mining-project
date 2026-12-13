@@ -72,9 +72,9 @@ Only edit your own folder. If you need a change in someone else's folder, ask th
 | Folder | Owner | GitHub |
 | --- | --- | --- |
 | `src/common/` | Hung (frozen after week 1, day 4) | `hungtranvg62` |
-| `src/neural/` | Hung | `hungtranvg62` |
-| `src/lexical/` | Tuan | `labrynth205-ship-it` |
-| `src/fusion_rerank/`, `src/rag/`, `app/` | Hoai Anh | `rach-1873` |
+| `src/neural/`, `src/rag/` | Hung | `hungtranvg62` |
+| `src/lexical/`, `app/` | Tuan | `labrynth205-ship-it` |
+| `src/fusion_rerank/` | Hoai Anh | `rach-1873` |
 
 Shared files (`requirements.txt`, `README.md`, `docs/`): pull `main` first, keep each change small, and merge it quickly.
 
