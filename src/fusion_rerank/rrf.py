@@ -85,7 +85,7 @@ def reciprocal_rank_fusion(
     return fused
 
 
-def save_trec_run(results, output_path):
+def save_trec_run(results, output_path, method_name="rrf"):
     """Save fused results in TREC format."""
     output_path = Path(output_path)
     output_path.parent.mkdir(
@@ -103,50 +103,78 @@ def save_trec_run(results, output_path):
             ):
                 f.write(
                     f"{qid} Q0 {doc_id} {rank} "
-                    f"{score:.8f} rrf\n"
+                    f"{score:.8f} {method_name}\n"
                 )
 
 
+
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description="Reciprocal Rank Fusion for FactFinder"
+    )
 
     parser.add_argument(
         "--split",
+        choices=["dev", "test", "train"],
         default="dev"
     )
 
-    parser.add_argument("--k", type=int, default=60)
-    parser.add_argument("--top-k", type=int, default=100)
+    parser.add_argument(
+        "--k",
+        type=int,
+        default=60
+    )
+
+    parser.add_argument(
+        "--top-k",
+        type=int,
+        default=100
+    )
+
+    parser.add_argument(
+        "--runs",
+        nargs="+",
+        default=["ref_bm25", "ref_bge"],
+        help="Input run names without .trec"
+    )
+
+    parser.add_argument(
+        "--name",
+        default="rrf",
+        help="Output run name"
+    )
 
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[2]
     run_dir = root / "runs" / args.split
 
-    bm25 = load_trec_run(
-        run_dir / "ref_bm25.trec"
-    )
+    input_runs = {}
 
-    bge = load_trec_run(
-        run_dir / "ref_bge.trec"
-    )
+    for run_name in args.runs:
+        run_path = run_dir / f"{run_name}.trec"
+
+        if not run_path.exists():
+            raise FileNotFoundError(
+                f"Run file not found: {run_path}"
+            )
+
+        input_runs[run_name] = load_trec_run(run_path)
 
     results = reciprocal_rank_fusion(
-        {
-            "bm25": bm25,
-            "bge": bge
-        },
+        input_runs,
         k=args.k,
         top_k=args.top_k
     )
 
-    output_path = run_dir / "rrf.trec"
+    output_path = run_dir / f"{args.name}.trec"
 
-    save_trec_run(results, output_path)
+    save_trec_run(results, output_path, args.name)
 
     print(f"RRF completed: {output_path}")
     print(f"Queries processed: {len(results)}")
-
+    print(f"Input runs: {args.runs}")
+    print(f"RRF k: {args.k}")
 
 if __name__ == "__main__":
     main()
