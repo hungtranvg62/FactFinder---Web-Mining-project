@@ -122,7 +122,7 @@ def main():
     parser.add_argument(
         "--k",
         type=int,
-        default=60
+        default=10
     )
 
     parser.add_argument(
