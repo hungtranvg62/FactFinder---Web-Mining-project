@@ -33,8 +33,8 @@ src/common/          Hung: data.py, preprocess.py, evaluate.py (frozen)
 src/neural/          Hung: dense_bge.py, medcpt.py, splade.py
 src/lexical/         Tuan: tfidf.py, bm25.py, rm3.py, lsi.py
 src/fusion_rerank/   Hoai Anh: rrf.py, rerank.py
-src/rag/             Hoai Anh
-app/app.py           Hoai Anh, Gradio
+src/rag/             Hung
+app/app.py           Tuan, Gradio
 notebooks/  results/  report/
 ```
 
