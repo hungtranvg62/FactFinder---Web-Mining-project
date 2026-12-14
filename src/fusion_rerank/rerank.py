@@ -13,7 +13,7 @@ from src.common.data import (
 )
 
 
-DEFAULT_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+DEFAULT_MODEL = "ncbi/MedCPT-Cross-Encoder"
 
 
 # --------------------------------------------------
