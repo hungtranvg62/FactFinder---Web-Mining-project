@@ -1,7 +1,7 @@
 ranx>=0.3.21
 scipy
 nltk>=3.9
-pyserini
+pyserini>=1.6.0
 scikit-learn
 faiss-cpu
 tqdm
