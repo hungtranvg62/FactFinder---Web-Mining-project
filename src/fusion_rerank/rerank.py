@@ -319,6 +319,13 @@ def main():
         default=None
     )
 
+    parser.add_argument(
+        "--output",
+        type=str,
+        default=None,
+        help="Path to output TREC run file",
+)
+
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[2]
@@ -331,7 +338,15 @@ def main():
         else run_dir / "ref_bm25.trec"
     )
 
-    output_file = run_dir / "rerank.trec"
+    if args.output:
+        output_file = Path(args.output)
+
+        if not output_file.is_absolute():
+            output_file = root / output_file
+    else:
+        output_file = run_dir / "rerank.trec"
+
+    output_file.parent.mkdir(parents=True, exist_ok=True)
 
     if not input_file.exists():
         raise FileNotFoundError(
