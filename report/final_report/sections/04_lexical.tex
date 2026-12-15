@@ -1,0 +1,37 @@
+% Section 4. Owner: Tuan.
+\section{Lexical Methods}
+\label{sec:lexical}
+
+\begin{todo}{Tuan --- about 2.5 pages}
+For each method: the idea in 1--2 sentences, the formula (as in the lecture), and the
+settings we chose on dev (with the dev score from \code{results/dev/}). Describe the method,
+not the code. Code: \code{src/lexical/}.
+\end{todo}
+
+\subsection{Text preprocessing}
+\begin{todo}{Tuan}
+What \code{src/common/preprocess.py} does (lowercase, stopwords, stemming, \dots), and that
+neural methods use the raw text instead.
+\end{todo}
+
+\subsection{TF-IDF with cosine similarity}
+\begin{todo}{Tuan}
+Weighting formula and cosine score.
+\end{todo}
+
+\subsection{BM25}
+\begin{todo}{Tuan}
+The Okapi BM25 formula, $k_1$ and $b$ (tuned on dev or not), and the check against
+Pyserini: our test NDCG@10 is 0.679, the same as Pyserini's published 0.679.
+\end{todo}
+
+\subsection{BM25 with RM3 query expansion}
+\begin{todo}{Tuan}
+How RM3 adds words from the top documents; the number of feedback documents, terms and
+the weight chosen on dev.
+\end{todo}
+
+\subsection{Latent Semantic Indexing}
+\begin{todo}{Tuan}
+SVD of the TF-IDF matrix; the $k$ values tried on dev and the one we chose.
+\end{todo}

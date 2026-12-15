@@ -168,6 +168,8 @@ Extra, for questions: [where the evidence sits](../report/figures/eda/extra_evid
 
 Order of the sections (agreed on Dec 15, 2026):
 
+The LaTeX skeleton, with a TODO box and an owner for each part, is in [report/final_report/](../report/final_report/README.md).
+
 1. Introduction
 2. Related Work
 3. Dataset and EDA

@@ -1,0 +1,31 @@
+% Section 9. Owner: Hung.
+\section{Results}
+\label{sec:results}
+
+\subsection{Evaluation setup}
+\begin{todo}{Hung --- about 0.5 page}
+NDCG@10 (main score; explain it in 1--2 sentences, it is not in the lecture), Recall@100,
+MRR@10, MAP, P@10; paired t-test against BM25 (explain it in 1--2 sentences). All from
+\code{src/common/evaluate.py} with ranx. Notes: \code{docs/report-notes.md}, section 7.
+\end{todo}
+
+\subsection{Retrieval results}
+\begin{todo}{Hung --- about 2 pages}
+\begin{itemize}
+  \item Main table: 9 methods $\times$ NDCG@10, Recall@100, MRR@10, MAP, P@10, and the
+        $p$-value vs.\ BM25. Numbers: \code{results/test/*.json} (made by the week 5 results script).
+  \item Bar chart of NDCG@10 with BM25 marked as the baseline.
+  \item Our numbers vs.\ published ones: BM25 0.679 (Pyserini 0.679), bge 0.740 (0.741),
+        SPLADE-v3 0.716 (0.714), MedCPT 0.737 (paper: 0.724).
+  \item \textbf{To decide:} the proposal promised a P-R curve. Our evaluation script does not
+        make one yet. Either add it, or remove it from the report.
+\end{itemize}
+\end{todo}
+
+\subsection{RAG results}
+\begin{todo}{Hung --- about 1 page}
+Table from \code{results/test/rag/*.json}: accuracy and macro-F1 for the 4 inputs
+(0.563/0.500, 0.797/0.794, 0.797/0.795, 0.850/0.849), plus F1 per label. Short text: the
+abstracts add about 0.29 macro-F1; BM25 and bge give the same scores even though bge searches
+better; gold is the upper limit. Only 1 of 768 evidence sentences was not in the abstracts.
+\end{todo}

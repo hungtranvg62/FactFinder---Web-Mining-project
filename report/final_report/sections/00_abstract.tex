@@ -1,0 +1,14 @@
+% Abstract. Owner: Hung. Write it last, when the other sections are done.
+\begin{todo}{Hung --- 150 to 200 words, write it last}
+One paragraph: the problem, what we did, and the main numbers.
+\begin{itemize}
+  \item Problem: find the abstracts that a scientific claim talks about, then check the claim.
+  \item What we did: 7 first-stage methods (4 lexical, 3 neural) and 2 second-stage methods
+        on BEIR SciFact (5,183 abstracts, 300 test claims), the same evaluation for all,
+        and RAG claim checking with an LLM.
+  \item Main results (test): the reranker is best, NDCG@10 0.790 vs.\ BM25 0.679 (+16\%,
+        $p<0.001$). All neural methods beat BM25; RM3 does not help BM25.
+  \item RAG: the abstracts raise accuracy from 0.563 (claim only) to 0.797 (bge or BM25
+        top~3); the correct abstracts give 0.850.
+\end{itemize}
+\end{todo}
