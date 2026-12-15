@@ -1,0 +1,10 @@
+method,name,family,ndcg@10,recall@100,mrr@10,map,precision@10,p_ndcg@10_vs_bm25,ms_per_claim,index_mb
+tfidf,TF-IDF,Lexical,0.6003,0.9259,0.5626,0.5543,0.0827,6.17e-06,,
+bm25,BM25,Lexical,0.6789,0.9253,0.6457,0.6398,0.0883,,,
+bm25_rm3,BM25 + RM3,Lexical,0.6750,0.9303,0.6362,0.6289,0.0903,5.87e-01,,
+lsi,LSI,Lexical,0.5326,0.9093,0.4840,0.4805,0.0793,1.30e-10,,
+dense_bge,bge-base,Neural,0.7404,0.9667,0.7034,0.6978,0.0987,3.36e-04,,
+medcpt,MedCPT,Neural,0.7370,0.9817,0.7008,0.6922,0.0983,4.01e-04,,
+splade,SPLADE-v3,Neural,0.7161,0.9360,0.6886,0.6784,0.0933,7.28e-03,,
+rrf,RRF (BM25 + bge),Second stage,0.7394,0.9727,0.6994,0.6923,0.0990,7.66e-08,,
+rerank,Cross-encoder reranker,Second stage,0.7901,0.9253,0.7599,0.7515,0.1010,6.66e-12,,
