@@ -37,7 +37,11 @@ merge conflicts. In a shared file (`10_discussion.tex`), write only in your own 
 - The tables in `tables/` and the charts in `report/figures/results/` are made by
   `python -m src.common.make_results` (run from the repo root). Never edit them by hand: change
   the result files (for example `results/test/cost.json`) and run the script again.
-- Cite with `\cite{key}`. Add new papers to `references.bib`.
+- Never use a double dash (team rule for the report and the slides): no `--` or `---`, and no
+  en or em dash characters. Use a comma, a colon or a new sentence. Write ranges as "1 to 2" and
+  empty table cells as "n/a".
+- Cite with `\cite{key}`. Add new papers to `references.bib`, with a single hyphen in page
+  ranges (`pages = {120-127}`). The style `unsrt-hyphen.bst` keeps it a single hyphen.
 - Write a label after every section, figure and table (`\label{fig:...}`), and refer to them
   with `Figure~\ref{fig:...}`, not "the figure below".
 

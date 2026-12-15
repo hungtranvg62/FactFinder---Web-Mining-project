@@ -2,17 +2,16 @@
 \section{Demo}
 \label{sec:demo}
 
-To make the retrieval and verification pipeline interactive, we built a web application in \code{app/app.py} using Gradio~\cite{abid2019}. The interface has two tabs. In the \emph{Search \& Verify Claim} tab, users can pick any of the 300 SciFact test claims, select quick demo examples, or type a new biomedical claim. Users choose one or more of the nine retrievers to compare their top-5 abstracts side by side; for test claims, gold relevant abstracts are highlighted in green with a hit counter, while custom claims run live search using a preloaded BGE encoder and FAISS index (or TF-IDF without requiring Java). Clicking \emph{Check Claim (RAG)} passes the top-3 retrieved abstracts to \code{ClaimVerifier} to display the predicted verdict (\textsc{Support}, \textsc{Contradict}, or \textsc{Not Enough Info}), explanation, and cited evidence sentences. The \emph{Results \& Charts} tab loads evaluation JSON files from \code{results/} and figures from \code{report/figures/} for direct comparison.
+We built an interactive web app in \code{app/app.py} using Gradio~\cite{abid2019}. The app has two tabs. In the \emph{Search \& Verify Claim} tab, users can pick any of the 300 test claims, try a quick example, or enter a new claim. Users can select any of the nine retrievers to compare their top-5 abstracts side by side. For test claims, gold abstracts are highlighted in green with a hit counter. For custom claims, the app runs live search with a preloaded BGE index or TF-IDF without needing Java. Clicking \emph{Check Claim (RAG)} sends the top-3 abstracts to \code{ClaimVerifier}. It then shows the verdict (\textsc{Support}, \textsc{Contradict}, or \textsc{Not Enough Info}), a short explanation, and cited evidence sentences. The \emph{Results \& Charts} tab shows saved metric tables from \code{results/} and project figures from \code{report/figures/}.
 
 \begin{figure}[!ht]
   \centering
   \includegraphics[width=\linewidth]{app/demo.png}
-  \caption{FactFinder Gradio web interface (\code{app/app.py}) showing claim selection, side-by-side selection across all nine retrievers, and RAG claim verification controls.}
+  \caption{FactFinder Gradio web app (\code{app/app.py}) showing claim search across retrievers and RAG claim verification.}
   \label{fig:demo}
 \end{figure}
 
-Figure~\ref{fig:demo} illustrates the main search and verification screen. To launch the demo locally from the repository root after installing \code{requirements.txt} and setting \code{DEEPSEEK\_API\_KEY} in \code{.env}, run:
+Figure~\ref{fig:demo} shows the main interface. To run the app locally after installing \code{requirements.txt} and setting \code{DEEPSEEK\_API\_KEY} in \code{.env}, execute:
 \begin{verbatim}
 python app/app.py
 \end{verbatim}
-A short demo walkthrough video will be linked in the repository \code{README.md} once recorded.

@@ -2,7 +2,7 @@
 \section{Lexical Methods}
 \label{sec:lexical}
 
-This section describes our four lexical retrievers, their scoring formulas, and the settings chosen on the SciFact development set. Table~\ref{tab:lexical-dev} summarizes their development-set performance.
+This section describes our four lexical retrievers, their scoring formulas, and the settings chosen on the SciFact dev set. Table~\ref{tab:lexical-dev} summarizes their dev scores.
 
 \begin{table}[!ht]
   \centering
@@ -23,33 +23,33 @@ This section describes our four lexical retrievers, their scoring formulas, and 
 
 \subsection{Text preprocessing}
 \label{sec:lexical-preproc}
-For TF-IDF and LSI, \code{src/common/preprocess.py} normalizes each claim and concatenated abstract (\code{title + " " + text}) by lowercasing, tokenizing, removing English stopwords, and applying stemming. For BM25 and RM3, Pyserini~\cite{lin2021} indexes the raw text directly using Lucene's default English analyzer so our baseline stays aligned with standard BEIR runs. By contrast, all neural retrievers consume the raw text without stopword removal or stemming to preserve biomedical phrasing and contextual cues.
+For TF-IDF and LSI, \code{src/common/preprocess.py} cleans each claim and abstract (\code{title + " " + text}). It converts text to lowercase, splits tokens, removes English stopwords, and applies stemming. For BM25 and RM3, Pyserini~\cite{lin2021} indexes the raw text with Lucene's default English analyzer so our baseline matches standard BEIR runs. All neural models use the raw text without stopword removal or stemming to keep full biomedical context.
 
 \subsection{TF-IDF with cosine similarity}
 \label{sec:lexical-tfidf}
-TF-IDF represents each claim $q$ and abstract $d$ as sparse vectors in the vocabulary space~\cite{salton1975}. Each term $t$ receives weight $w_{t,d} = \mathrm{tf}_{t,d} \cdot \mathrm{idf}_t$, where $\mathrm{idf}_t = \log\!\left(\frac{1 + N}{1 + \mathrm{df}_t}\right) + 1$ for corpus size $N$ and document frequency $\mathrm{df}_t$. Documents are ranked by cosine similarity between L2-normalized vectors:
+TF-IDF turns each claim $q$ and abstract $d$ into a sparse word vector~\cite{salton1975}. Each word $t$ gets weight $w_{t,d} = \mathrm{tf}_{t,d} \cdot \mathrm{idf}_t$, where $\mathrm{idf}_t = \log\!\left(\frac{1 + N}{1 + \mathrm{df}_t}\right) + 1$ for corpus size $N$ and document frequency $\mathrm{df}_t$. Documents are ranked by cosine similarity between L2-normalized vectors:
 \begin{equation}
   \mathrm{score}_{\text{TF-IDF}}(q, d) = \frac{\mathbf{v}_q \cdot \mathbf{v}_d}{\|\mathbf{v}_q\|_2 \, \|\mathbf{v}_d\|_2}.
 \end{equation}
-Using linear term frequency (\code{sublinear\_tf=False}) on preprocessed tokens gives a dev NDCG@10 of 0.5754 and Recall@100 of 0.8775.
+Using linear term frequency (\code{sublinear\_tf=False}) on cleaned tokens gives 0.5754 NDCG@10 and 0.8775 Recall@100 on dev.
 
 \subsection{BM25}
 \label{sec:lexical-bm25}
-Okapi BM25~\cite{robertson2009} improves upon TF-IDF with non-linear term-frequency saturation ($k_1$) and document-length normalization ($b$):
+Okapi BM25~\cite{robertson2009} improves on TF-IDF with term-frequency saturation ($k_1$) and document-length normalization ($b$):
 \begin{equation}
   \mathrm{score}_{\text{BM25}}(q, d) = \sum_{t \in q} \mathrm{IDF}(t) \cdot
-  \frac{\mathrm{tf}_{t,d} \cdot (k_1 + 1)}{\mathrm{tf}_{t,d} + k_1 \left(1 - b + b \cdot \frac{|d|}{\mathrm{avgdl}}\right)},
+  \frac{\mathrm{tf}_{t,d} \cdot (k_1 + 1)}{\mathrm{tf}_{t,d} + k_1 \left(1 - b + b \cdot \frac{|d|}{\mathrm{avgdl}}\right)}.
 \end{equation}
-where $\mathrm{IDF}(t) = \log\!\left(1 + \frac{N - \mathrm{df}_t + 0.5}{\mathrm{df}_t + 0.5}\right)$ and $\mathrm{avgdl}$ is the mean abstract length. We build a Lucene index with Pyserini (\code{storeDocvectors} enabled for RM3) and evaluate a grid over $k_1 \in \{0.6, 0.9, 1.2, 1.5, 1.8\}$ and $b \in \{0.2, 0.4, 0.6, 0.75, 0.9\}$ on dev. We retain the standard BEIR/Anserini defaults $k_1 = 0.9$ and $b = 0.4$, which achieve 0.6464 NDCG@10 and 0.9175 Recall@100 on dev. As a sanity check against the reference benchmark, our BM25 test NDCG@10 is 0.6789 (0.679), matching Pyserini's published 0.679 on SciFact.
+Here $\mathrm{IDF}(t) = \log\!\left(1 + \frac{N - \mathrm{df}_t + 0.5}{\mathrm{df}_t + 0.5}\right)$ and $\mathrm{avgdl}$ is the mean abstract length. We build a Lucene index with Pyserini (\code{storeDocvectors} enabled for RM3). On dev, we test a grid over $k_1 \in \{0.6, 0.9, 1.2, 1.5, 1.8\}$ and $b \in \{0.2, 0.4, 0.6, 0.75, 0.9\}$. We keep the standard BEIR defaults $k_1 = 0.9$ and $b = 0.4$, which reach 0.6464 NDCG@10 and 0.9175 Recall@100 on dev. As a check against Pyserini, our test NDCG@10 is 0.6789 (0.679), which matches Pyserini's published 0.679 on SciFact.
 
 \subsection{BM25 with RM3 query expansion}
 \label{sec:lexical-rm3}
-RM3~\cite{lavrenko2001,abduljaleel2004} performs pseudo-relevance feedback by retrieving the top $f_d$ abstracts with BM25, extracting the top $f_t$ feedback terms, and forming an expanded query model interpolated with the original claim weight $\lambda \in [0, 1]$:
+RM3~\cite{lavrenko2001,abduljaleel2004} uses pseudo-relevance feedback. It retrieves the top $f_d$ abstracts with BM25 and picks the top $f_t$ feedback words. It then mixes those words with the original claim using weight $\lambda \in [0, 1]$:
 \begin{equation}
-  P_{\text{RM3}}(w \mid q) = \lambda \, P_{\text{MLE}}(w \mid q) + (1 - \lambda) \, P_{\text{RM1}}(w \mid F_q),
+  P_{\text{RM3}}(w \mid q) = \lambda \, P_{\text{MLE}}(w \mid q) + (1 - \lambda) \, P_{\text{RM1}}(w \mid F_q).
 \end{equation}
-where $F_q$ is the feedback document set. Fixing base BM25 at $k_1 = 0.9, b = 0.4$, we grid-search $f_t \in \{5, 10, 20\}$, $f_d \in \{5, 10, 20\}$, and $\lambda \in \{0.3, 0.5, 0.7\}$ on dev. The selected configuration ($f_d = 10$, $f_t = 20$, $\lambda = 0.7$) keeps more weight on the original claim than Pyserini's default ($\lambda = 0.5$) and increases dev Recall@100 from 0.9175 to 0.9400, while dev NDCG@10 remains nearly unchanged at 0.6445.
+Here $F_q$ is the set of feedback abstracts. With BM25 fixed at $k_1 = 0.9$ and $b = 0.4$, we search $f_t, f_d \in \{5, 10, 20\}$ and $\lambda \in \{0.3, 0.5, 0.7\}$ on dev. The chosen setting ($f_d = 10$, $f_t = 20$, $\lambda = 0.7$) keeps more weight on the original claim than Pyserini's default ($\lambda = 0.5$). On dev, it raises Recall@100 from 0.9175 to 0.9400, while NDCG@10 stays nearly flat at 0.6445.
 
 \subsection{Latent Semantic Indexing}
 \label{sec:lexical-lsi}
-LSI~\cite{deerwester1990} applies truncated singular value decomposition to the document--term TF-IDF matrix $X \approx U_k \Sigma_k V_k^\top$, projecting both claims and abstracts into a $k$-dimensional latent space. A query vector $\mathbf{q}$ is mapped via $\hat{\mathbf{q}} = \mathbf{q} V_k$, L2-normalized, and scored by cosine similarity against normalized rows of $U_k \Sigma_k$. We tune $k \in \{50, 100, 200, 300, 500, 800\}$ on dev; performance improves monotonically with larger $k$, so we select $k = 800$, reaching 0.5077 NDCG@10 and 0.9000 Recall@100 on dev. Although LSI outperforms TF-IDF on Recall@100, low-rank projection blurs rare biomedical terms and lowers top-10 precision.
+LSI~\cite{deerwester1990} applies truncated singular value decomposition to the document-term TF-IDF matrix $X \approx U_k \Sigma_k V_k^\top$. This projects both claims and abstracts into a smaller $k$-dimensional space. A query vector $\mathbf{q}$ is mapped via $\hat{\mathbf{q}} = \mathbf{q} V_k$, L2-normalized, and scored by cosine similarity against normalized rows of $U_k \Sigma_k$. We test $k \in \{50, 100, 200, 300, 500, 800\}$ on dev. Scores rise steadily with $k$, so we pick $k = 800$, reaching 0.5077 NDCG@10 and 0.9000 Recall@100 on dev. LSI beats TF-IDF on Recall@100, but low-rank projection blurs rare biomedical words and hurts top-10 precision.

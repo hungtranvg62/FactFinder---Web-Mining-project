@@ -37,7 +37,8 @@ Cost file (results/{split}/cost.json), filled in by hand after timing each metho
                   second-stage method, include the time of its first stage.
     index_mb      size of the index on disk in MB (1 MB = 1,000,000 bytes), or null
                   if the method has no index of its own.
-A method missing from the file gets "--" in the cost table.
+A value missing from the file is "not measured" in the cost table; a null index_mb is "n/a".
+The tables never use double dashes (team rule for the report and slides).
 """
 
 from __future__ import annotations
@@ -162,8 +163,11 @@ def fmt_p(p: float) -> str:
     return "$<$0.001" if p < 0.001 else f"{p:.3f}"
 
 
-def fmt_cost(value, digits: int) -> str:
-    return "--" if value is None else f"{value:,.{digits}f}"
+def fmt_cost(entry: dict, key: str, digits: int) -> str:
+    """A cost cell: the number, "n/a" for a null value, "not measured" if it is missing."""
+    if key not in entry:
+        return "not measured"
+    return "n/a" if entry[key] is None else f"{entry[key]:,.{digits}f}"
 
 
 def _header_comment(split: str) -> str:
@@ -220,7 +224,7 @@ def retrieval_table(rows: list[dict], split: str) -> str:
             value = f"{r['mean'][m]:.3f}"
             cells.append(f"\\textbf{{{value}}}" if r["mean"][m] == best[m] else value)
         name = r["name"] + (" (baseline)" if r["method"] == BASELINE else "")
-        p = fmt_p(r["p"]["ndcg@10"]) if r["p"] else "--"
+        p = fmt_p(r["p"]["ndcg@10"]) if r["p"] else "n/a"
         lines.append(f"{family} & {name} & " + " & ".join(cells) + f" & {p} \\\\")
     lines += ["\\bottomrule", "\\end{tabular}", ""]
     return "\n".join(lines)
@@ -262,8 +266,8 @@ def cost_table(rows: list[dict], cost: dict, split: str) -> str:
         family = r["family"] if r["family"] != previous else ""
         previous = r["family"]
         c = cost["methods"].get(r["method"], {})
-        lines.append(f"{family} & {r['name']} & {fmt_cost(c.get('ms_per_claim'), 1)} & "
-                     f"{fmt_cost(c.get('index_mb'), 1)} \\\\")
+        lines.append(f"{family} & {r['name']} & {fmt_cost(c, 'ms_per_claim', 1)} & "
+                     f"{fmt_cost(c, 'index_mb', 1)} \\\\")
     lines += ["\\bottomrule", "\\end{tabular}", ""]
     if cost.get("hardware"):
         lines.insert(1, f"% Hardware: {cost['hardware']}")

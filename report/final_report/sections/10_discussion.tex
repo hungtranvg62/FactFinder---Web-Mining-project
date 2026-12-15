@@ -3,19 +3,19 @@
 \label{sec:discussion}
 
 \subsection{Answers to the research questions}
-\begin{todo}{Hung --- about 1 page}
-One short paragraph per question, RQ1--RQ5, each with its key numbers and $p$-values.
+\begin{todo}{Hung, about 1 page}
+One short paragraph per question, RQ1 to RQ5, each with its key numbers and $p$-values.
 For example RQ2: RM3 does not help BM25 (0.675 vs.\ 0.679, $p = 0.59$).
 \end{todo}
 
 \subsection{Error analysis by claim type}
 \label{sec:error-analysis}
-As shown in Figure~\ref{fig:overlap-ndcg}, lexical retrieval accuracy drops when a claim shares few exact words with its gold abstract, whereas neural models handle vocabulary mismatch more gracefully. To inspect where each family excels, we group the 300 SciFact test claims using three surface cues---claims containing numbers (31), gene or protein symbols with uppercase letters and digits such as \code{BRCA1} or \code{IL-6} (82), and explicit negation words such as \code{no}, \code{not}, or \code{without} (33)---plus the remaining claims (170). Groups are non-exclusive because a claim may exhibit more than one cue. Table~\ref{tab:error-analysis} reports mean test NDCG@10 across all nine methods.
+As shown in Figure~\ref{fig:overlap-ndcg}, lexical retrieval drops when a claim shares few exact words with its gold abstract, while neural models handle this gap better. To see where each family does well, we split the 300 test claims into groups by three simple cues: claims with numbers (31 claims), claims with words that mix capital letters and digits (82 claims, mostly gene or protein names such as APOE4 or IL-10, but also a few others such as B12), and claims with negation words such as not, no or without (33 claims). The other 170 claims form a fourth group. A claim can be in more than one group. Table~\ref{tab:error-analysis} reports mean test NDCG@10 across all nine methods.
 
 \begin{figure}[!ht]
   \centering
   \includegraphics[width=0.8\linewidth]{eda/fig5_overlap_vs_ndcg.png}
-  \caption{NDCG@10 against the word overlap between a claim and its correct abstract. Lower lexical overlap hurts BM25 far more than neural dense retrieval.}
+  \caption{NDCG@10 against the word overlap between a claim and its correct abstract. Lower word overlap hurts BM25 far more than neural dense retrieval.}
   \label{fig:overlap-ndcg}
 \end{figure}
 
@@ -23,7 +23,7 @@ As shown in Figure~\ref{fig:overlap-ndcg}, lexical retrieval accuracy drops when
   \centering
   \footnotesize
   \setlength{\tabcolsep}{3.5pt}
-  \caption{Mean test NDCG@10 by claim group across all nine retrievers (300 test claims; groups are non-exclusive). Bold marks the highest score in each row.}
+  \caption{Mean test NDCG@10 by claim group across all nine retrievers (300 test claims; groups can overlap). Bold marks the highest score in each row.}
   \label{tab:error-analysis}
   \resizebox{\linewidth}{!}{%
   \begin{tabular}{lrrrrrrrrrr}
@@ -31,7 +31,7 @@ As shown in Figure~\ref{fig:overlap-ndcg}, lexical retrieval accuracy drops when
     Claim group & $n$ & TF-IDF & BM25 & RM3 & LSI & BGE & MedCPT & SPLADE & RRF & Rerank \\
     \midrule
     With numbers             &  31 & 0.6120 & 0.6848 & 0.6597 & 0.5124 & \textbf{0.8086} & 0.7792 & 0.7497 & 0.7775 & 0.7740 \\
-    With gene/protein names  &  82 & 0.6552 & 0.6873 & 0.7020 & 0.5003 & 0.7776 & 0.7512 & 0.7369 & 0.7441 & \textbf{0.8092} \\
+    Capitals and digits      &  82 & 0.6552 & 0.6873 & 0.7020 & 0.5003 & 0.7776 & 0.7512 & 0.7369 & 0.7441 & \textbf{0.8092} \\
     With negation            &  33 & 0.6510 & 0.7354 & 0.7151 & 0.5402 & 0.7710 & 0.6838 & 0.7244 & 0.7470 & \textbf{0.8215} \\
     Other (rest)             & 170 & 0.5754 & 0.6749 & 0.6695 & 0.5402 & 0.7219 & 0.7432 & 0.7085 & 0.7395 & \textbf{0.7891} \\
     \midrule
@@ -40,11 +40,11 @@ As shown in Figure~\ref{fig:overlap-ndcg}, lexical retrieval accuracy drops when
   \end{tabular}}
 \end{table}
 
-Among standalone retrievers, neural models outperform lexical baselines in every group: BGE leads on claims with numbers (0.8086 vs.\ BM25 0.6848), gene/protein names (0.7776 vs.\ RM3 0.7020), and negation (0.7710 vs.\ BM25 0.7354), while MedCPT leads on the remaining general biomedical claims (0.7432 vs.\ BM25 0.6749). Lexical methods narrow the gap most on negation claims (BM25 0.7354) and gene/protein symbols (RM3 0.7020), where exact domain tokens still anchor the right abstract. Cross-encoder reranking achieves the best overall NDCG@10 (0.7901) and ranks first in three of the four groups, demonstrating that full token-level interaction is especially effective for gene entities and negation cues.
+Among single retrievers, neural models beat lexical baselines in every group. BGE leads on claims with numbers (0.8086 vs.\ BM25 0.6848), capitals and digits (0.7776 vs.\ RM3 0.7020), and negation (0.7710 vs.\ BM25 0.7354). MedCPT leads on the other claims (0.7432 vs.\ BM25 0.6749). Lexical methods are closest on negation claims (BM25 0.7354) and capitals-and-digits claims (RM3 0.7020), where exact words still help. Cross-encoder reranking has the best overall NDCG@10 (0.790) and is first in three of the four groups. This suggests that reading the claim and the abstract together helps most with gene names and negation. But the groups are small (31 to 82 claims) and we did not test these differences, so this is only a hint.
 
 \subsection{Cost: speed and index size}
 \label{sec:cost}
-Table~\ref{tab:cost} reports average query latency over the 300 test claims (excluding model and index loading) and on-disk index size across all nine methods, measured on an AMD Ryzen 7 7435HS CPU, 16\,GB RAM, and an NVIDIA GeForce RTX 4050 Laptop GPU. On GPU, neural first-stage retrievers are both compact and fast: dense bi-encoders run in 1.10--1.63\,ms/claim with 15.98\,MB indexes, while SPLADE achieves 2.76\,ms/claim with an even smaller 8.05\,MB sparse index---outperforming Lucene BM25 in latency (9.08\,ms/claim, 10.57\,MB) and using far less storage than LSI (201.67\,MB). In contrast, the accuracy gain of cross-encoder reranking (+0.1112 NDCG@10 over BM25) comes at a steep runtime cost of 1{,}496.09\,ms/claim---over $160\times$ slower than BM25---because it scores 100 claim--abstract pairs per query.
+Table~\ref{tab:cost} shows the average time per claim on the 300 test claims (without loading the models and indexes) and the index size on disk. We ran every method on one laptop: an AMD Ryzen 7 7435HS CPU, 16\,GB RAM and an NVIDIA GeForce RTX 4050 Laptop GPU. The neural methods encode the claims in batches on the GPU, while BM25 searches one claim at a time on the CPU, so their times are not directly comparable: the table shows the average time in a batch, not the wait for one single claim. The neural indexes are small: 16\,MB for bge and MedCPT and only 8\,MB for SPLADE, close to BM25 (10.6\,MB) and much smaller than LSI (201.7\,MB). The reranker is by far the slowest method. It needs about 1.5 seconds per claim, about 165 times more than BM25, because it reads 100 claim-abstract pairs for every claim. This is the price of its gain of 0.111 NDCG@10 over BM25.
 
 \begin{table}[!ht]
   \centering
@@ -56,7 +56,7 @@ Table~\ref{tab:cost} reports average query latency over the 300 test claims (exc
 \end{table}
 
 \subsection{Limitations}
-\begin{todo}{Hung --- about 0.5 page}
+\begin{todo}{Hung, about 0.5 page}
 From \code{docs/report-notes.md}, section 8: small dev set, false negatives in the labels,
 shared abstracts between train and test, one LLM only, and so on.
 \end{todo}
