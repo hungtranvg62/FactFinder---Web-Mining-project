@@ -1,0 +1,139 @@
+{
+  "split": "test",
+  "total_claims": 300,
+  "methods": [
+    "tfidf",
+    "bm25",
+    "bm25_rm3",
+    "lsi",
+    "dense_bge",
+    "medcpt",
+    "splade",
+    "rrf",
+    "rerank"
+  ],
+  "groups": [
+    {
+      "group": "With numbers",
+      "count": 31,
+      "scores": {
+        "tfidf": 0.612,
+        "bm25": 0.6848,
+        "bm25_rm3": 0.6597,
+        "lsi": 0.5124,
+        "dense_bge": 0.8086,
+        "medcpt": 0.7792,
+        "splade": 0.7497,
+        "rrf": 0.7775,
+        "rerank": 0.774
+      }
+    },
+    {
+      "group": "With gene/protein names",
+      "count": 82,
+      "scores": {
+        "tfidf": 0.6552,
+        "bm25": 0.6873,
+        "bm25_rm3": 0.702,
+        "lsi": 0.5003,
+        "dense_bge": 0.7776,
+        "medcpt": 0.7512,
+        "splade": 0.7369,
+        "rrf": 0.7441,
+        "rerank": 0.8092
+      }
+    },
+    {
+      "group": "With negation",
+      "count": 33,
+      "scores": {
+        "tfidf": 0.651,
+        "bm25": 0.7354,
+        "bm25_rm3": 0.7151,
+        "lsi": 0.5402,
+        "dense_bge": 0.771,
+        "medcpt": 0.6838,
+        "splade": 0.7244,
+        "rrf": 0.747,
+        "rerank": 0.8215
+      }
+    },
+    {
+      "group": "Other (rest)",
+      "count": 170,
+      "scores": {
+        "tfidf": 0.5754,
+        "bm25": 0.6749,
+        "bm25_rm3": 0.6695,
+        "lsi": 0.5402,
+        "dense_bge": 0.7219,
+        "medcpt": 0.7432,
+        "splade": 0.7085,
+        "rrf": 0.7395,
+        "rerank": 0.7891
+      }
+    },
+    {
+      "group": "All test claims",
+      "count": 300,
+      "scores": {
+        "tfidf": 0.6003,
+        "bm25": 0.6789,
+        "bm25_rm3": 0.675,
+        "lsi": 0.5326,
+        "dense_bge": 0.7404,
+        "medcpt": 0.737,
+        "splade": 0.7161,
+        "rrf": 0.7394,
+        "rerank": 0.7901
+      }
+    }
+  ],
+  "summary": [
+    "Among standalone retrievers, neural models outperform lexical baselines on **With numbers** (dense_bge 0.8086 vs. bm25 0.6848), **With gene/protein names** (dense_bge 0.7776 vs. bm25_rm3 0.7020), **With negation** (dense_bge 0.7710 vs. bm25 0.7354), **Other (rest)** (medcpt 0.7432 vs. bm25 0.6749).",
+    "Lexical models are most competitive on **With negation** (bm25 0.7354 vs. dense_bge 0.7710), where exact token overlap helps.",
+    "Combining signals via **rerank** achieves the highest overall NDCG@10 (0.7901) and ranks first in With gene/protein names, With negation, Other (rest)."
+  ],
+  "top_disagreements": [
+    {
+      "claim_id": "1088",
+      "claim": "Silencing of Bcl2 is important for the maintenance and progression of tumors.",
+      "best_lexical_ndcg10": 0.0,
+      "best_neural_ndcg10": 1.0,
+      "abs_diff": 1.0,
+      "winner": "neural"
+    },
+    {
+      "claim_id": "1191",
+      "claim": "The amount of publicly available DNA data doubles every 10 years.",
+      "best_lexical_ndcg10": 0.0,
+      "best_neural_ndcg10": 1.0,
+      "abs_diff": 1.0,
+      "winner": "neural"
+    },
+    {
+      "claim_id": "1200",
+      "claim": "The binding orientation of the ML-SA1 activator at hTRPML2 is different from the binding orientation of the ML-SA1 activator at hTRPML1.",
+      "best_lexical_ndcg10": 0.0,
+      "best_neural_ndcg10": 1.0,
+      "abs_diff": 1.0,
+      "winner": "neural"
+    },
+    {
+      "claim_id": "1395",
+      "claim": "p16INK4A accumulation is  linked to an abnormal wound response caused by the microinvasive step of advanced Oral Potentially Malignant Lesions (OPMLs).",
+      "best_lexical_ndcg10": 0.0,
+      "best_neural_ndcg10": 1.0,
+      "abs_diff": 1.0,
+      "winner": "neural"
+    },
+    {
+      "claim_id": "475",
+      "claim": "Glycolysis is one of the primary glycometabolic pathways in cells.",
+      "best_lexical_ndcg10": 0.0,
+      "best_neural_ndcg10": 1.0,
+      "abs_diff": 1.0,
+      "winner": "neural"
+    }
+  ]
+}
