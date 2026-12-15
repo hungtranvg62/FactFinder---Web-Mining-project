@@ -1,0 +1,20 @@
+% Made by `python -m src.common.make_results --split test`. Do not edit by hand:
+% change the result files and run the script again.
+
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Family & Method & Time per claim (ms) & Index size (MB) \\
+\midrule
+Lexical & TF-IDF & -- & -- \\
+ & BM25 & -- & -- \\
+ & BM25 + RM3 & -- & -- \\
+ & LSI & -- & -- \\
+\addlinespace
+Neural & bge-base & -- & -- \\
+ & MedCPT & -- & -- \\
+ & SPLADE-v3 & -- & -- \\
+\addlinespace
+Second stage & RRF (BM25 + bge) & -- & -- \\
+ & Cross-encoder reranker & -- & -- \\
+\bottomrule
+\end{tabular}

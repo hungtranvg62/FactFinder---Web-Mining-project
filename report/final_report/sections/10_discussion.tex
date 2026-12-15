@@ -26,9 +26,20 @@ Figure~\ref{fig:overlap-ndcg} (from the EDA) can be the starting point.
 
 \subsection{Cost: speed and index size}
 \begin{todo}{Tuan --- about 0.5 page}
-Table: time per claim and index size for each method (your cost numbers). Hardware used.
-One or two sentences: what the extra accuracy of neural methods and the reranker costs.
+Put your cost numbers in \code{results/test/cost.json} (the format is at the top of
+\code{src/common/make\_results.py}) and run \code{python -m src.common.make\_results}: it fills
+Table~\ref{tab:cost}. Then write the hardware used, and one or two sentences: what the extra
+accuracy of neural methods and the reranker costs.
 \end{todo}
+
+\begin{table}[!ht]
+  \centering
+  \small
+  \caption{Cost of each method on the 300 test claims. A second-stage method's time includes
+  its first stage. TODO (Tuan): add the hardware.}
+  \label{tab:cost}
+  \input{tables/cost_test}
+\end{table}
 
 \subsection{Limitations}
 \begin{todo}{Hung --- about 0.5 page}

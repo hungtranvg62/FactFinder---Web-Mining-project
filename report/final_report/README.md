@@ -34,6 +34,9 @@ merge conflicts. In a shared file (`10_discussion.tex`), write only in your own 
   Use test numbers for results; dev numbers only for choosing settings.
 - Figures go in `report/figures/<topic>/` (for example `report/figures/app/`). Include them
   with `\includegraphics{app/name.png}`: the build already looks in `report/figures/`.
+- The tables in `tables/` and the charts in `report/figures/results/` are made by
+  `python -m src.common.make_results` (run from the repo root). Never edit them by hand: change
+  the result files (for example `results/test/cost.json`) and run the script again.
 - Cite with `\cite{key}`. Add new papers to `references.bib`.
 - Write a label after every section, figure and table (`\label{fig:...}`), and refer to them
   with `Figure~\ref{fig:...}`, not "the figure below".

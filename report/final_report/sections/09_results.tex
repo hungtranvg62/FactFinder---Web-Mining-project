@@ -1,4 +1,6 @@
 % Section 9. Owner: Hung.
+% The tables and charts are made by `python -m src.common.make_results` (run it again after
+% any change in results/test/). Do not edit tables/*.tex by hand.
 \section{Results}
 \label{sec:results}
 
@@ -12,9 +14,8 @@ MRR@10, MAP, P@10; paired t-test against BM25 (explain it in 1--2 sentences). Al
 \subsection{Retrieval results}
 \begin{todo}{Hung --- about 2 pages}
 \begin{itemize}
-  \item Main table: 9 methods $\times$ NDCG@10, Recall@100, MRR@10, MAP, P@10, and the
-        $p$-value vs.\ BM25. Numbers: \code{results/test/*.json} (made by the week 5 results script).
-  \item Bar chart of NDCG@10 with BM25 marked as the baseline.
+  \item Describe Table~\ref{tab:retrieval} and Figure~\ref{fig:ndcg}: the reranker is best;
+        every neural method beats BM25; RM3 does not help; LSI is the weakest; RRF ties with bge.
   \item Our numbers vs.\ published ones: BM25 0.679 (Pyserini 0.679), bge 0.740 (0.741),
         SPLADE-v3 0.716 (0.714), MedCPT 0.737 (paper: 0.724).
   \item \textbf{To decide:} the proposal promised a P-R curve. Our evaluation script does not
@@ -22,10 +23,40 @@ MRR@10, MAP, P@10; paired t-test against BM25 (explain it in 1--2 sentences). Al
 \end{itemize}
 \end{todo}
 
+\begin{table}[!ht]
+  \centering
+  \small
+  \caption{Retrieval results on the 300 test claims. Bold: the best value in each column.
+  $p$: paired t-test of NDCG@10 against BM25.}
+  \label{tab:retrieval}
+  \input{tables/retrieval_test}
+\end{table}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{results/ndcg_test.png}
+  \caption{NDCG@10 of every method on the 300 test claims. The line marks BM25, our baseline.}
+  \label{fig:ndcg}
+\end{figure}
+
 \subsection{RAG results}
 \begin{todo}{Hung --- about 1 page}
-Table from \code{results/test/rag/*.json}: accuracy and macro-F1 for the 4 inputs
-(0.563/0.500, 0.797/0.794, 0.797/0.795, 0.850/0.849), plus F1 per label. Short text: the
-abstracts add about 0.29 macro-F1; BM25 and bge give the same scores even though bge searches
-better; gold is the upper limit. Only 1 of 768 evidence sentences was not in the abstracts.
+Describe Table~\ref{tab:rag} and Figure~\ref{fig:rag}: the abstracts add about 0.29 macro-F1;
+BM25 and bge give the same scores even though bge searches better; gold is the upper limit.
+Only 1 of 768 evidence sentences was not in the abstracts.
 \end{todo}
+
+\begin{table}[!ht]
+  \centering
+  \small
+  \caption{Claim checking with RAG on the 300 test claims, for the 4 inputs.}
+  \label{tab:rag}
+  \input{tables/rag_test}
+\end{table}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=0.7\linewidth]{results/rag_test.png}
+  \caption{RAG accuracy for the 4 inputs on the 300 test claims.}
+  \label{fig:rag}
+\end{figure}
