@@ -32,6 +32,10 @@
     "rerank": {
       "ms_per_claim": 1496.09,
       "index_mb": null
+    },
+    "splade": {
+      "ms_per_claim": 2.76,
+      "index_mb": 8.05
     }
   }
 }
