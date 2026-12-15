@@ -43,8 +43,17 @@ As shown in Figure~\ref{fig:overlap-ndcg}, lexical retrieval drops when a claim 
 Among single retrievers, neural models beat lexical baselines in every group. BGE leads on claims with numbers (0.8086 vs.\ BM25 0.6848), capitals and digits (0.7776 vs.\ RM3 0.7020), and negation (0.7710 vs.\ BM25 0.7354). MedCPT leads on the other claims (0.7432 vs.\ BM25 0.6749). Lexical methods are closest on negation claims (BM25 0.7354) and capitals-and-digits claims (RM3 0.7020), where exact words still help. Cross-encoder reranking has the best overall NDCG@10 (0.790) and is first in three of the four groups. This suggests that reading the claim and the abstract together helps most with gene names and negation. But the groups are small (31 to 82 claims) and we did not test these differences, so this is only a hint.
 
 \subsection{Cost: speed and index size}
+<<<<<<< HEAD
 \label{sec:cost}
 Table~\ref{tab:cost} shows the average time per claim on the 300 test claims (without loading the models and indexes) and the index size on disk. We ran every method on one laptop: an AMD Ryzen 7 7435HS CPU, 16\,GB RAM and an NVIDIA GeForce RTX 4050 Laptop GPU. The neural methods encode the claims in batches on the GPU, while BM25 searches one claim at a time on the CPU, so their times are not directly comparable: the table shows the average time in a batch, not the wait for one single claim. The neural indexes are small: 16\,MB for bge and MedCPT and only 8\,MB for SPLADE, close to BM25 (10.6\,MB) and much smaller than LSI (201.7\,MB). The reranker is by far the slowest method. It needs about 1.5 seconds per claim, about 165 times more than BM25, because it reads 100 claim-abstract pairs for every claim. This is the price of its gain of 0.111 NDCG@10 over BM25.
+=======
+\begin{todo}{Tuan, about 0.5 page}
+Put your cost numbers in \code{results/test/cost.json} (the format is at the top of
+\code{src/common/make\_results.py}) and run \code{python -m src.common.make\_results}: it fills
+Table~\ref{tab:cost}. Then write the hardware used, and one or two sentences: what the extra
+accuracy of neural methods and the reranker costs.
+\end{todo}
+>>>>>>> origin/main
 
 \begin{table}[!ht]
   \centering
