@@ -2,14 +2,25 @@
 \section{Reranking}
 \label{sec:rerank}
 
-\begin{todo}{Hung --- about 1.5 pages}
-\begin{itemize}
-  \item Bi-encoder vs.\ cross-encoder: the cross-encoder reads the claim and the abstract
-        together, so it is more accurate but too slow for all 5,183 abstracts.
-  \item Our setup: \code{ncbi/MedCPT-Cross-Encoder} re-scores the BM25 top 100.
-  \item Recall@100 does not change (0.925, the same 100 abstracts); NDCG@10 rises to 0.790.
-  \item Cost: time per claim (from Tuan's cost numbers).
-  \item Optional extension, only if done: fine-tuning on the 709 training claims.
-\end{itemize}
-Code: \code{src/fusion\_rerank/rerank.py} (PR \#31).
-\end{todo}
+Our dense first-stage models are bi-encoders: the claim and the abstract are turned into
+vectors separately, and only the vectors are compared. This is fast, because the abstract
+vectors are computed once. A cross-encoder instead reads the claim and the abstract together,
+as one input, so each word of the claim can look at each word of the abstract. It is more
+accurate, but it must run once for every claim and abstract pair, which is too slow for all
+5,183 abstracts. So we use it as a second stage~\cite{nogueira2019}: it only re-orders the top
+100 abstracts of a fast first stage.
+
+\textbf{Setup.} We use \code{ncbi/MedCPT-Cross-Encoder}~\cite{jin2023}, made by the MedCPT team
+to re-order PubMed search results. For each claim, it reads the claim with the title and text
+of each of the BM25 top 100 abstracts and gives a relevance score. We sort the 100 abstracts by
+this score. There is no fine-tuning. The code is in \code{src/fusion\_rerank/rerank.py}.
+
+\textbf{Results.} The reranker is the best method in our study. NDCG@10 rises from 0.679 (BM25)
+to 0.790 ($p < 0.001$), and it also beats bge (0.740, $p < 0.001$). Compared with BM25, it is
+better on 91 claims, worse on 23, and the same on 186. For example, BM25 puts the correct
+abstract of claim 1088 (Figure~\ref{fig:system}) at rank 72; the reranker moves it to rank 1.
+
+Recall@100 stays at 0.925, because the reranker only re-orders the same 100 abstracts: it
+cannot find an abstract that BM25 missed. A first stage with higher recall, such as MedCPT
+(0.982), could raise this limit. The price of the reranker is speed, because the cross-encoder
+runs 100 times per claim (Table~\ref{tab:cost}).

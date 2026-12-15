@@ -3,25 +3,57 @@
 \label{sec:rag}
 
 \subsection{Setup}
-\begin{todo}{Hung --- about 1 page}
-\begin{itemize}
-  \item The LLM (DeepSeek, \code{deepseek-flash} with thinking) reads the claim and the top~3
-        abstracts, and returns JSON: label, explanation, evidence sentences.
-  \item The prompt (\code{src/rag/prompt.py}): use only the abstracts; a related topic is not
-        enough; copy evidence sentences word for word. Show the prompt in a figure or box.
-  \item Checks (\code{src/rag/verifier.py}): the label must be valid, and each evidence
-        sentence must really be in the given abstracts.
-\end{itemize}
-\end{todo}
+Retrieval finds the abstracts; claim checking decides what they say about the claim. We use
+retrieval-augmented generation (RAG)~\cite{lewis2020}: a large language model (LLM) reads the
+claim together with the top 3 retrieved abstracts. It returns a label (SUPPORT, CONTRADICT or
+NOT ENOUGH INFO), a short explanation and the evidence sentences, as JSON. We use only the top
+3 to keep the prompt short. The LLM is DeepSeek (\code{deepseek-flash}) with thinking on, which
+means it writes hidden reasoning steps before it answers. The temperature is 0, so the answers
+are close to deterministic.
+
+Figure~\ref{fig:prompt} shows the prompt (\code{src/rag/prompt.py}). Its rules ask the LLM to
+use only the given abstracts, to treat an abstract on the same topic as not enough, and to copy
+evidence sentences word for word. The code then checks each answer
+(\code{src/rag/verifier.py}): the label must be one of the three, and each evidence sentence
+must appear exactly in the abstract it names. Sentences that fail are removed and counted.
+
+\begin{figure}[!ht]
+  \centering
+  \fbox{\begin{minipage}{0.94\linewidth}
+  \footnotesize\ttfamily
+  You check scientific claims against research abstracts.\\[3pt]
+  CLAIM: \textit{the claim}\\[3pt]
+  ABSTRACTS: [1] Document ID, Title, Abstract \ (and the same for [2] and [3])\\[3pt]
+  Choose one label:\\
+  - SUPPORT: the abstracts give evidence that the claim is true.\\
+  - CONTRADICT: the abstracts give evidence that the claim is false.\\
+  - NOT\_ENOUGH\_INFO: the abstracts do not give enough evidence either way.\\[3pt]
+  Rules:\\
+  1. Use only the abstracts above, not your own knowledge.\\
+  2. An abstract on the same topic is not enough. It must say something about the claim
+  itself.\\
+  3. Copy each evidence sentence word for word from one abstract, and give that abstract's
+  document ID.\\
+  4. For NOT\_ENOUGH\_INFO, return an empty evidence list.\\[3pt]
+  Answer with one json object: \{"label": ..., "explanation": ..., "evidence":
+  [\{"document\_id": ..., "sentence": ...\}]\}
+  \end{minipage}}
+  \caption{The RAG prompt, slightly shortened. Without retrieval, the LLM gets only the claim
+  and is told to use its own knowledge.}
+  \label{fig:prompt}
+\end{figure}
 
 \subsection{Four inputs}
-\begin{todo}{Hung --- about 0.5 page}
-No retrieval (claim only), BM25 top 3, bge top 3 (the best single retriever when this ran;
-the reranker came later), and the correct (gold) abstracts. The claim-only input checks if
-the LLM uses its own knowledge (SciFact's claim-only model got 44.5\%).
-\end{todo}
+To see how much retrieval helps, the LLM checks every claim with four different inputs:
+\begin{enumerate}
+  \item \textbf{No retrieval:} only the claim. This shows how much the LLM already knows.
+  \item \textbf{BM25 top 3:} our lexical baseline.
+  \item \textbf{bge top 3:} the best single retriever when we ran RAG (the reranker came later).
+  \item \textbf{Correct abstracts:} the abstracts in the labels. This is the upper limit: what
+        the LLM can do with perfect search.
+\end{enumerate}
 
 \subsection{Metrics}
-\begin{todo}{Hung --- 3 sentences}
-Accuracy and macro-F1 over the three labels; the prompt was tested on dev, test was run once.
-\end{todo}
+We report accuracy, the share of claims with the right label, and macro-F1. Macro-F1 is the
+F1 score of each label, averaged with equal weight, so the small CONTRADICT class counts as much
+as SUPPORT. We tested the prompt on the 100 dev claims only, and ran the test set once.

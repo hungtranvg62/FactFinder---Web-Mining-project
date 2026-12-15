@@ -2,34 +2,68 @@
 \section{Neural Methods}
 \label{sec:neural}
 
-\begin{todo}{Hung --- about 2.5 pages}
-For each model: what it is, how it was trained, how we use it, and the settings.
-All models are used pre-trained (no fine-tuning). Notes: \code{docs/report-notes.md}, section 6.
-Code: \code{src/neural/}.
-\end{todo}
+Lexical methods match words. Neural methods use a transformer, a neural network trained on
+large amounts of text, to turn a claim and an abstract into vectors. Two texts with the same
+meaning but different words can then still match. We use three pre-trained models with no
+fine-tuning (zero-shot). Like the lexical methods, each one searches all 5,183 abstracts and
+returns the top 100 for every claim. Table~\ref{tab:neural} compares them.
+
+\begin{table}[!ht]
+  \centering
+  \small
+  \caption{The three neural models. A dense vector has a value in every position; a sparse
+  vector is mostly zeros.}
+  \label{tab:neural}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Model & Vector & Trained on & Score \\
+    \midrule
+    bge-base-en-v1.5 & dense, 768 numbers & general text pairs, then search data & cosine \\
+    MedCPT & dense, 768 numbers & 255 million PubMed searches & dot product \\
+    SPLADE-v3 & sparse, 30,522 words & web search data (MS MARCO) & dot product \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Dense retrieval with bge-base}
-\begin{todo}{Hung}
-\code{BAAI/bge-base-en-v1.5}, 768-dim vectors, maximum length, query instruction, FAISS
-exact inner-product search. Check vs.\ Pyserini: 0.740 vs.\ 0.741.
-\end{todo}
+bge-base-en-v1.5~\cite{xiao2023} is a general-purpose model. It turns a text into one vector of
+768 numbers. We encode each abstract (title and text, at most 512 tokens) once and save the
+vectors. Each claim gets the prefix the model was trained with: ``Represent this sentence for
+searching relevant passages:''. All vectors are normalized, so their inner product is the
+cosine similarity. We search with an exact FAISS index~\cite{johnson2019}
+(\code{IndexFlatIP}), which compares the claim with every abstract; this is fast for 5,183
+abstracts. Our test NDCG@10 is 0.740, almost the same as the 0.741 published by
+Pyserini~\cite{lin2021}, so our setup is correct.
 
 \subsection{MedCPT}
-\begin{todo}{Hung}
-Query encoder and article encoder (\code{ncbi/MedCPT-Query-Encoder},
-\code{ncbi/MedCPT-Article-Encoder}). Trained on 255 million query--article pairs from PubMed
-search logs, with no labelled datasets; the paper tests SciFact zero-shot.
-\end{todo}
+MedCPT~\cite{jin2023} is a biomedical model with two encoders, both started from PubMedBERT: a
+query encoder for the claim (at most 64 tokens) and an article encoder for the title and
+abstract (at most 512 tokens). It was trained on 255 million pairs from PubMed search logs: a
+user's search and the article they clicked. It used no labelled datasets, and SciFact was not in
+its training data. As in the paper, we use the vector of the first token (768 numbers) and the
+raw dot product, with no normalization.
+
+We expected a biomedical model to win on biomedical claims, but MedCPT only ties with bge on
+NDCG@10 (0.737 vs.\ 0.740, $p = 0.81$). It does find the most correct abstracts in the top 100
+(Recall@100 0.982, the best of all methods). One possible reason is that PubMed searches are
+short keyword queries, while SciFact claims are full sentences. Our NDCG@10 is a little higher
+than the 0.724 in the MedCPT paper.
 
 \subsection{SPLADE-v3}
-\begin{todo}{Hung}
-\code{naver/splade-v3}: sparse vectors with learned word weights and expansion words.
-Index size: 286 non-zero words per abstract on average, 11.3 MB in total. Check vs.\
-Pyserini: 0.716 vs.\ 0.714.
-\end{todo}
+SPLADE-v3~\cite{formal2021,lassance2024} is a learned sparse model. For each text, it gives a
+weight to each of the 30,522 words in BERT's vocabulary, and most weights are zero. The score
+is the dot product of the claim's and the abstract's weights, so it works like a weighted word
+match. Unlike BM25, the model learns the weights, and it also adds related words that are not
+in the text (expansion). For claim 79, ``Active caspase-11 protein promotes pyroptosis.'', it
+adds ``promote'', ``induce'' and ``enzyme''. An abstract has 286 non-zero words on average,
+and the whole index takes only 8 MB on disk. Our test NDCG@10 is 0.716, close to Pyserini's 0.714
+(Pyserini rounds the weights to whole numbers).
+
+SPLADE gains less over BM25 than the dense models. One possible reason: BERT's general
+vocabulary cuts biomedical names into small pieces. For example, ``Bcp1'' becomes ``bc'',
+``\#\#p'' and ``\#\#1'', and such pieces match many unrelated abstracts.
 
 \subsection{Implementation}
-\begin{todo}{Hung}
-GPU on Colab for encoding, CPU for search, encoding time. Optional: the UMAP map of the
-embeddings (plan, section 2).
-\end{todo}
+All three models run with PyTorch and Hugging Face. The abstracts are encoded once on a GPU and
+saved, so a new claim needs only one encoding step and one exact search. The code is in
+\code{src/neural/}. Time per claim and index sizes are in Table~\ref{tab:cost}.
