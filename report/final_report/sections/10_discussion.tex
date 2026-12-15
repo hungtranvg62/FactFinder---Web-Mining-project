@@ -44,7 +44,7 @@ Among standalone retrievers, neural models outperform lexical baselines in every
 
 \subsection{Cost: speed and index size}
 \label{sec:cost}
-Table~\ref{tab:cost} reports average query latency over the 300 test claims (excluding model and index loading) and on-disk index size, measured on an AMD Ryzen 7 7435HS CPU, 16\,GB RAM, and an NVIDIA GeForce RTX 4050 Laptop GPU (SPLADE is omitted because \code{naver/splade-v3} requires gated repository authentication). On GPU, dense bi-encoders are both compact and fast (1.10--1.63\,ms/claim, 15.98\,MB), making them competitive with Lucene BM25 (9.08\,ms/claim, 10.57\,MB) and far smaller than LSI's dense projection matrices (201.67\,MB). In contrast, the accuracy gain of cross-encoder reranking (+0.1112 NDCG@10 over BM25) comes at a steep runtime cost of 1{,}496.09\,ms/claim---over $160\times$ slower than BM25---because it scores 100 claim--abstract pairs per query.
+Table~\ref{tab:cost} reports average query latency over the 300 test claims (excluding model and index loading) and on-disk index size across all nine methods, measured on an AMD Ryzen 7 7435HS CPU, 16\,GB RAM, and an NVIDIA GeForce RTX 4050 Laptop GPU. On GPU, neural first-stage retrievers are both compact and fast: dense bi-encoders run in 1.10--1.63\,ms/claim with 15.98\,MB indexes, while SPLADE achieves 2.76\,ms/claim with an even smaller 8.05\,MB sparse index---outperforming Lucene BM25 in latency (9.08\,ms/claim, 10.57\,MB) and using far less storage than LSI (201.67\,MB). In contrast, the accuracy gain of cross-encoder reranking (+0.1112 NDCG@10 over BM25) comes at a steep runtime cost of 1{,}496.09\,ms/claim---over $160\times$ slower than BM25---because it scores 100 claim--abstract pairs per query.
 
 \begin{table}[!ht]
   \centering
