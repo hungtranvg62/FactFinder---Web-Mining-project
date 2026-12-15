@@ -1,20 +1,21 @@
 % Made by `python -m src.common.make_results --split test`. Do not edit by hand:
 % change the result files and run the script again.
 
+% Hardware: AMD Ryzen 7 7435HS, 16 GB RAM, NVIDIA GeForce RTX 4050 Laptop GPU
 \begin{tabular}{@{}llrr@{}}
 \toprule
 Family & Method & Time per claim (ms) & Index size (MB) \\
 \midrule
-Lexical & TF-IDF & not measured & not measured \\
- & BM25 & not measured & not measured \\
- & BM25 + RM3 & not measured & not measured \\
- & LSI & not measured & not measured \\
+Lexical & TF-IDF & 0.1 & 5.7 \\
+ & BM25 & 9.1 & 10.6 \\
+ & BM25 + RM3 & 20.0 & 10.6 \\
+ & LSI & 0.6 & 201.7 \\
 \addlinespace
-Neural & bge-base & not measured & not measured \\
- & MedCPT & not measured & not measured \\
+Neural & bge-base & 1.6 & 16.0 \\
+ & MedCPT & 1.1 & 16.0 \\
  & SPLADE-v3 & not measured & not measured \\
 \addlinespace
-Second stage & RRF (BM25 + bge) & not measured & not measured \\
- & Cross-encoder reranker & not measured & not measured \\
+Second stage & RRF (BM25 + bge) & 10.8 & n/a \\
+ & Cross-encoder reranker & 1,496.1 & n/a \\
 \bottomrule
 \end{tabular}

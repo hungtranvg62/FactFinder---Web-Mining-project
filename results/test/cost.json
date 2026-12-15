@@ -1,0 +1,37 @@
+{
+  "hardware": "AMD Ryzen 7 7435HS, 16 GB RAM, NVIDIA GeForce RTX 4050 Laptop GPU",
+  "methods": {
+    "tfidf": {
+      "ms_per_claim": 0.13,
+      "index_mb": 5.66
+    },
+    "bm25": {
+      "ms_per_claim": 9.08,
+      "index_mb": 10.57
+    },
+    "bm25_rm3": {
+      "ms_per_claim": 20.0,
+      "index_mb": 10.57
+    },
+    "lsi": {
+      "ms_per_claim": 0.57,
+      "index_mb": 201.67
+    },
+    "dense_bge": {
+      "ms_per_claim": 1.63,
+      "index_mb": 15.98
+    },
+    "rrf": {
+      "ms_per_claim": 10.78,
+      "index_mb": null
+    },
+    "medcpt": {
+      "ms_per_claim": 1.1,
+      "index_mb": 15.98
+    },
+    "rerank": {
+      "ms_per_claim": 1496.09,
+      "index_mb": null
+    }
+  }
+}
