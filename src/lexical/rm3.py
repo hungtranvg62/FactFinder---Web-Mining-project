@@ -27,7 +27,7 @@ from src.lexical.bm25 import DEFAULT_B, DEFAULT_K1, dir_size_mb, ensure_index  #
 
 METHOD = "bm25_rm3"
 
-# Standard Pyserini RM3 defaults
+# Tuned on dev (Pyserini defaults are 10, 10, and 0.5)
 DEFAULT_FB_TERMS = 20
 DEFAULT_FB_DOCS = 10
 DEFAULT_ORIG_WEIGHT = 0.7
