@@ -18,6 +18,7 @@ FactFinder compares classical and neural search methods for scientific claim ver
 - 9 core methods, down from 15. The others are optional.
 - Hung is the starter: he downloads and preprocesses the dataset, then freezes the shared code (3 files) by day 4 of week 1.
 - Only Tuan needs Java and Pyserini.
+- Dec 13, 2026: RAG moves to Hung and the Gradio app moves to Tuan. Hoai Anh keeps RRF and the reranker.
 - Fine-tuning the reranker is an optional extension, and the code leaves space for it.
 - Update (Dec 8, 2026): EDA moves from Tuan to Hung.
 
@@ -48,7 +49,7 @@ Nine core methods answer all five research questions. BM25 is the baseline for e
 | 8 | RRF of BM25 + dense                        | Hoai Anh | Second stage, fusion            | RQ3           | `rrf`       |
 | 9 | Cross-encoder reranker on the BM25 top 100 | Hoai Anh | Second stage, reranking         | RQ4           | `rerank`    |
 
-RAG claim checking (RQ5) and the Gradio app come after retrieval. Both belong to Hoai Anh.
+RAG claim checking (RQ5) and the Gradio app come after retrieval. RAG belongs to Hung and the app to Tuan.
 
 **Optional, only if we are ahead at the end of week 4**
 
@@ -63,13 +64,13 @@ RAG claim checking (RQ5) and the Gradio app come after retrieval. Both belong to
 
 ## 3. Team roles
 
-Each member owns one stage of the pipeline and one code folder. Hung and Tuan both build first-stage retrievers, so their results can be compared directly, but their code never touches.
+Each member owns a part of the pipeline and its code folders. Hung and Tuan both build first-stage retrievers, so their results can be compared directly, but their code never touches.
 
 | Member                   | Part                               | Tasks                                                                                                                                                     | Tools                                                   | Code folder                                    |
 | ------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------- |
-| Tran Vuong Hung (leader) | Shared code + neural retrieval     | Starter: dataset download, preprocessing, dev split, evaluation script. EDA. Then bge-base + FAISS, MedCPT, SPLADE. In week 5: merge results, t-tests, charts. | sentence-transformers, FAISS, Hugging Face, Colab GPU   | `src/common/`, `src/neural/`               |
-| Tran Ngoc Tuan           | Lexical retrieval + reference runs | Pyserini reference runs. Then TF-IDF, BM25, RM3, LSI. In week 5: error analysis by claim type.                                                       | Pyserini (Java 21), scikit-learn, nltk, CPU only        | `src/lexical/`                               |
-| Nguyen Hoai Anh          | Second stage, RAG, app             | RRF, cross-encoder reranker, RAG claim check, Gradio app.                                                                                                 | ranx, sentence-transformers, Gemini or Groq API, Gradio | `src/fusion_rerank/`, `src/rag/`, `app/` |
+| Tran Vuong Hung (leader) | Shared code + neural retrieval + RAG | Starter: dataset download, preprocessing, dev split, evaluation script. EDA. Then bge-base + FAISS, MedCPT, SPLADE. RAG claim check. In week 5: merge results, t-tests, charts. | sentence-transformers, FAISS, Hugging Face, Colab GPU, Gemini or Groq API | `src/common/`, `src/neural/`, `src/rag/` |
+| Tran Ngoc Tuan           | Lexical retrieval + reference runs + app | Pyserini reference runs. Then TF-IDF, BM25, RM3, LSI. Gradio app. In week 5: error analysis by claim type. | Pyserini (Java 21), scikit-learn, nltk, Gradio, CPU only | `src/lexical/`, `app/` |
+| Nguyen Hoai Anh          | Second stage                       | RRF, cross-encoder reranker. | ranx, sentence-transformers | `src/fusion_rerank/` |
 
 **How the parts stay independent**
 
@@ -78,7 +79,7 @@ Each member owns one stage of the pipeline and one code folder. Hung and Tuan bo
 3. **Two versions of the text.** The preprocessed version (lowercase, no stopwords, stemmed) is for Tuan's TF-IDF and LSI. The raw version is for Hung's neural models and for Pyserini, which does its own tokenizing.
 4. **Java is Tuan's only.** Hung runs SPLADE with the Hugging Face model directly, not through Pyserini, so he never needs Java.
 5. **Different machines.** Tuan works on CPU. Hung works on a Colab GPU.
-6. **Hoai Anh never waits.** In week 1 Tuan makes two reference runs with Pyserini (BM25 and the prebuilt BGE index). Hoai Anh builds fusion, reranking and RAG on these, then swaps in the final runs in week 5.
+6. **The second stage never waits.** In week 1 Tuan makes two reference runs with Pyserini (BM25 and the prebuilt BGE index). Fusion, reranking and RAG are built on these, and the final runs replace them in week 5.
 7. **One hand-off format.** Every method writes a run file in the same format (section 7). Run files are the only thing passed between members.
 
 **The 3 points where we still meet**
@@ -178,8 +179,8 @@ factfinder/
   src/neural/           (Hung: dense_bge.py, medcpt.py, splade.py)
   src/lexical/          (Tuan: tfidf.py, bm25.py, rm3.py, lsi.py)
   src/fusion_rerank/    (Hoai Anh: rrf.py, rerank.py)
-  src/rag/              (Hoai Anh)
-  app/app.py            (Hoai Anh, Gradio)
+  src/rag/              (Hung)
+  app/app.py            (Tuan, Gradio)
   notebooks/  results/  report/
   requirements.txt  README.md
 ```
@@ -219,14 +220,14 @@ Method names: `tfidf`, `bm25`, `bm25_rm3`, `lsi`, `dense_bge`, `medcpt`, `splade
 
 Week 1 freezes the shared code, week 4 ends with all final runs and the checkpoint presentation, and week 6 is the report and slides.
 
-| Week | Hung (starter + neural)                                                                                                                                                   | Tuan (lexical)                                                                                         | Hoai Anh (second stage, RAG, app)                                |
+| Week | Hung (starter + neural + RAG)                                                                                                                                             | Tuan (lexical + app)                                                                                   | Hoai Anh (second stage)                                          |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
 | 1    | Repo. Download and preprocess SciFact (`data.py`, `preprocess.py`), dev split, `evaluate.py`. Freeze `src/common/` by day 4. Test bge on a small sample in Colab. EDA once the data is ready. | Java + Pyserini setup. Reference runs (BM25, BGE) for dev, test and train. | Read papers, get the LLM API key, Gradio skeleton.               |
 | 2    | Dense retrieval: bge-base + FAISS                                                                                                                                         | TF-IDF, BM25 (tune k1, b)                                                                              | RRF on the reference runs. App shows the two reference methods.  |
 | 3    | MedCPT, SPLADE                                                                                                                                                            | BM25 + RM3, LSI                                                                                        | Reranker on the BM25 top 100                                     |
-| 4    | Final test runs. Lead the checkpoint presentation.                                                                                                                        | Tuning, final test runs                                                                                | RAG on dev, then test                                            |
-| 5    | Merge results, t-tests, charts. Optional: fine-tune the reranker.                                                                                                         | Error analysis by claim type. Optional: Boolean example.                                               | Re-run RRF and reranker on the final runs. App with all methods. |
-| 6    | Report: Intro, Neural methods, Results                                                                                                                                    | Report: Related Work, Lexical methods, Discussion                                                      | Report: Fusion, Reranking, RAG, Demo, Conclusion                 |
+| 4    | Final test runs. Lead the checkpoint presentation. RAG on dev, then test.                                                                                                 | Tuning, final test runs                                                                                | Finish RRF and the reranker on dev                               |
+| 5    | Merge results, t-tests, charts. Optional: fine-tune the reranker.                                                                                                         | Error analysis by claim type. App with all methods. Optional: Boolean example.                         | Re-run RRF and reranker on the final runs.                       |
+| 6    | Report: Intro, Neural methods, RAG, Results                                                                                                                               | Report: Related Work, Lexical methods, Demo, Discussion                                                | Report: Fusion, Reranking, Conclusion                            |
 
 Slides for the final presentation are made by all three in week 6.
 

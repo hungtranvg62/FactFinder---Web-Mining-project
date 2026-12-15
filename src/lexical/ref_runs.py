@@ -1,4 +1,6 @@
 import os
+
+# Pyserini initializes an OpenAI client on import even when only using local Lucene/BM25.
 os.environ.setdefault("OPENAI_API_KEY", "dummy")
 
 from tqdm import tqdm
