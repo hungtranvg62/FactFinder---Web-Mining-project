@@ -1,0 +1,53 @@
+{
+  "input": "dense_bge",
+  "split": "dev",
+  "claims": 100,
+  "top_k": 3,
+  "accuracy": 0.87,
+  "macro_f1": 0.8726898117304512,
+  "f1_per_label": {
+    "SUPPORT": 0.868421052631579,
+    "CONTRADICT": 0.8888888888888888,
+    "NOT_ENOUGH_INFO": 0.8607594936708861
+  },
+  "confusion_matrix": {
+    "labels": [
+      "SUPPORT",
+      "CONTRADICT",
+      "NOT_ENOUGH_INFO"
+    ],
+    "rows_gold_cols_predicted": [
+      [
+        33,
+        2,
+        6
+      ],
+      [
+        0,
+        20,
+        1
+      ],
+      [
+        2,
+        2,
+        34
+      ]
+    ]
+  },
+  "invalid_labels": 0,
+  "evidence": {
+    "valid": 88,
+    "invalid": 0,
+    "invalid_rate": 0.0
+  },
+  "models": [
+    "deepseek-flash"
+  ],
+  "tokens": {
+    "prompt": 127188,
+    "completion": 38997,
+    "reasoning": 28317
+  },
+  "answers_with_thinking": 100,
+  "answers_file": "results/dev/rag/dense_bge.jsonl"
+}

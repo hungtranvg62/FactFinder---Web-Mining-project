@@ -1,0 +1,95 @@
+% FactFinder final report. Build: run `.\build.ps1` in this folder.
+% Each section is one file in sections/. Write only in the files you own (see README.md).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hmargin=2.5cm, vmargin=2.2cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{pifont}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[colorlinks=true, linkcolor=blue!55!black, citecolor=blue!55!black, urlcolor=blue!55!black]{hyperref}
+
+\setlist{nosep, leftmargin=1.4em}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\newcommand{\code}[1]{\texttt{#1}}
+\graphicspath{{../figures/}{figures/}}
+
+% ---------------------------------------------------------------- TODO boxes
+% \begin{todo}{Owner}  what to write  \end{todo}
+% Delete a box when its part is written. To print the report without any box,
+% change \showtodostrue to \showtodosfalse.
+\newif\ifshowtodos
+\showtodostrue
+\definecolor{tododark}{HTML}{A12A2A}
+\newsavebox{\todobin}
+\ifshowtodos
+  \newenvironment{todo}[1]{%
+    \par\addvspace{0.3em}\noindent
+    \begin{lrbox}{\todobin}%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}\small
+    \textbf{\textcolor{tododark}{TODO \textbullet\ #1}}\par\smallskip}%
+    {\end{minipage}\end{lrbox}%
+    \fcolorbox{tododark}{tododark!5}{\usebox{\todobin}}\par\addvspace{0.3em}}
+\else
+  % Typeset the box into a scratch box and throw it away.
+  \newenvironment{todo}[1]{\setbox0\vbox\bgroup}{\egroup}
+\fi
+
+\title{\vspace{-1.4cm}\textbf{FactFinder: Comparing Classical and Neural\\
+Search Methods for Scientific Claim Verification}\\[0.4em]
+\large Final report --- IT4868E Web Mining --- Group 08}
+\author{Tran Vuong Hung (leader) \and Tran Ngoc Tuan \and Nguyen Hoai Anh}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+
+\begin{abstract}
+\input{sections/00_abstract}
+\end{abstract}
+
+\begin{figure}[!h]
+  \centering
+  \input{system}
+  \caption{FactFinder at a glance. \textbf{Top:} the pipeline. Seven first-stage methods
+  search 5,183 abstracts, two second-stage methods improve the ranking, and an LLM reads
+  the top 3 abstracts and gives a label with evidence. \textbf{Middle:} a real test claim.
+  BM25 puts the correct abstract only at rank 72, so the LLM cannot find evidence; bge puts
+  it at rank 1, and the LLM gives the correct label. \textbf{Bottom:} the main results on
+  the 300 test claims.}
+  \label{fig:system}
+\end{figure}
+
+\clearpage
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_dataset_eda}
+\input{sections/04_lexical}
+\input{sections/05_neural}
+\input{sections/06_fusion}
+\input{sections/07_reranking}
+\input{sections/08_rag}
+\input{sections/09_results}
+\input{sections/10_discussion}
+\input{sections/11_demo}
+\input{sections/12_conclusion}
+
+{\small
+\bibliographystyle{unsrt}
+\bibliography{references}
+}
+
+\end{document}

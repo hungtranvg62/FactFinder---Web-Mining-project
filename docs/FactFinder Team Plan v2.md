@@ -147,12 +147,12 @@ BM25 is the baseline, and NDCG@10 on the 300 test claims is the main score. If o
 
 ## 6. RAG and the Gradio app
 
-RAG shows whether better search leads to better answers. An LLM reads the top 3 abstracts for a claim and answers SUPPORTS, REFUTES or NOT ENOUGH INFO, with the evidence sentences it used.
+RAG shows whether better search leads to better answers. An LLM reads the top 3 abstracts for a claim and answers SUPPORT, CONTRADICT or NOT_ENOUGH_INFO, with the evidence sentences it used.
 
 - **Labels:** SUPPORT / CONTRADICT from the original SciFact release.
 - **Metrics:** accuracy and macro-F1.
 - **Four inputs to compare:** no retrieval, BM25 top 3, best method top 3, and the gold abstracts.
-- **LLM:** Gemini or Groq API, with the key kept in `.env` and never pushed.
+- **LLM:** DeepSeek API (`deepseek-flash`, with thinking), with the key kept in `.env` and never pushed.
 - **Order:** test the prompt on dev first, then run test once.
 
 **Gradio app** (`app/app.py`)
@@ -214,7 +214,7 @@ Method names: `tfidf`, `bm25`, `bm25_rm3`, `lsi`, `dense_bge`, `medcpt`, `splade
 - Each method writes its own results file in `results/`. One script builds the full table, so nobody edits a shared table by hand.
 - Add every new library to `requirements.txt`.
 - Weekly meeting, 15 to 20 minutes: what is done, what is next, what is blocking.
-- Report: LaTeX on Overleaf, about 30 pages at most. Code: GitHub, with Colab notebooks for the GPU parts.
+- Report: LaTeX in `report/final_report/` (one file per section; can also be opened in Overleaf), about 30 pages at most. Code: GitHub, with Colab notebooks for the GPU parts.
 
 ## 8. Timeline (6 weeks)
 
@@ -227,9 +227,9 @@ Week 1 freezes the shared code, week 4 ends with all final runs and the checkpoi
 | 3    | MedCPT, SPLADE                                                                                                                                                            | BM25 + RM3, LSI                                                                                        | Reranker on the BM25 top 100                                     |
 | 4    | Final test runs. Lead the checkpoint presentation. RAG on dev, then test.                                                                                                 | Tuning, final test runs                                                                                | Finish RRF and the reranker on dev                               |
 | 5    | Merge results, t-tests, charts. Optional: fine-tune the reranker.                                                                                                         | Error analysis by claim type. App with all methods. Optional: Boolean example.                         | Re-run RRF and reranker on the final runs.                       |
-| 6    | Report: Intro, Neural methods, RAG, Results                                                                                                                               | Report: Related Work, Lexical methods, Demo, Discussion                                                | Report: Fusion, Reranking, Conclusion                            |
+| 6    | Report: Abstract, Intro, Dataset and EDA, Neural methods, Fusion, Reranking, RAG, Results, Discussion (research questions, limitations), Conclusion                       | Report: Related Work, Lexical methods, Discussion (error analysis, cost), Demo                         | Final slides (issue #33)                                         |
 
-Slides for the final presentation are made by all three in week 6.
+Update (Dec 15, 2026): Hoai Anh makes the slides for the final presentation, so her report sections move to Hung. The owner of each report file is in `report/final_report/README.md`.
 
 **Hard deadlines**
 

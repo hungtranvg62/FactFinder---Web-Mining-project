@@ -1,0 +1,143 @@
+% FactFinder at a glance: the pipeline, one real test claim, and the main results.
+% Same colours and style as report/proposal/architecture.tex.
+%
+% This file holds only the picture. Use it in a document with:
+%     \usepackage{tikz}  \usetikzlibrary{arrows.meta}  \usepackage{pifont}
+%     \input{system}
+% To get the picture alone as a PDF (for slides), compile system_standalone.tex.
+% The picture is 15.9 cm wide. Every number in it comes from results/test/ and
+% runs/test/ (claim 1088: bm25.trec, dense_bge.trec, rag/ref_bm25.jsonl, rag/dense_bge.jsonl).
+\begingroup%
+\definecolor{ffcommon}{HTML}{55606B}%
+\definecolor{fflexical}{HTML}{2F6DB5}%
+\definecolor{ffneural}{HTML}{C9731F}%
+\definecolor{fffusion}{HTML}{3A8556}%
+\definecolor{ffrag}{HTML}{7650A0}%
+\definecolor{ffsupport}{HTML}{2E7D32}%
+\definecolor{ffcontra}{HTML}{C62828}%
+\definecolor{ffnei}{HTML}{757575}%
+%
+\newcommand{\ffchipfont}{\fontsize{6}{7}\selectfont}%
+\newcommand{\fftiny}{\fontsize{6.5}{7.6}\selectfont}%
+\newcommand{\ffsmall}{\fontsize{7}{8.4}\selectfont}%
+\newcommand{\ffnormal}{\fontsize{8}{9.6}\selectfont}%
+\newcommand{\ffbig}{\fontsize{12}{14}\selectfont}%
+\newcommand{\ffkind}[1]{\hspace{0.25em}{\fftiny\itshape\color{black!55}#1}}%
+%
+% \ffstage{name}{colour}{x}{y}{width}{height}{title}{subtitle}
+\newcommand{\ffstage}[8]{%
+  \node[module=#2, minimum width=#5cm, minimum height=#6cm] (#1) at (#3,#4) {};%
+  \node[mtitle=#2] at ([shift={(1.6mm,-1.5mm)}]#1.north west) {#7};%
+  \node[msub=#2] at ([shift={(1.6mm,-4.9mm)}]#1.north west) {#8};%
+}%
+% \ffitem{name}{colour}{x}{y}{width}{height}{text}
+\newcommand{\ffitem}[7]{\node[item=#2, minimum width=#5cm, minimum height=#6cm] (#1) at (#3,#4) {#7};}%
+% \ffchip{colour}{x}{y}{width}{text}   a filled label badge (anchor: north west)
+\newcommand{\ffchip}[5]{\node[chip=#1, minimum width=#4cm] at (#2,#3) {#5};}%
+%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    font=\sffamily\ffsmall,
+    module/.style={draw=#1, fill=#1!7, line width=0.7pt, rounded corners=3pt,
+                   inner sep=0pt, outer sep=0pt, anchor=north west},
+    item/.style={draw=#1!80, fill=white, line width=0.5pt, rounded corners=1.5pt,
+                 inner sep=1.5pt, outer sep=0pt, align=center, anchor=north west},
+    chip/.style={fill=#1, text=white, font=\sffamily\ffchipfont\bfseries, rounded corners=2pt,
+                 inner sep=1.2pt, minimum height=4.3mm, anchor=north west, align=center},
+    mtitle/.style={text=#1!75!black, font=\sffamily\ffnormal\bfseries,
+                   anchor=north west, inner sep=0pt},
+    msub/.style={text=#1!75!black, font=\sffamily\fftiny\itshape,
+                 anchor=north west, inner sep=0pt},
+    txt/.style={anchor=north west, inner sep=0pt, align=left,
+                execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+    flow/.style={-{Latex[length=1.9mm, width=1.5mm]}, line width=0.6pt, draw=black!75},
+  ]
+
+  % ================================================================ row 1: the pipeline
+  \ffstage{input}{ffcommon}{0}{0}{2.2}{3.1}{Input}{one claim}
+  \ffitem{claimbox}{ffcommon}{0.15}{-0.75}{1.9}{1.0}{a claim:\\one short\\sentence}
+  \ffitem{corpus}{ffcommon}{0.15}{-1.9}{1.9}{1.0}{5,183\\abstracts\\(SciFact)}
+
+  \ffstage{first}{ffcommon}{2.5}{0}{4.85}{3.1}{First stage}{searches all abstracts, keeps the top 100}
+  \node[module=fflexical, minimum width=2.25cm, minimum height=2.25cm] (lex) at (2.65,-0.7) {};
+  \node[mtitle=fflexical, font=\sffamily\ffsmall\bfseries] at ([shift={(1.2mm,-1.2mm)}]lex.north west) {Lexical};
+  \ffitem{tfidf}{fflexical}{2.75}{-1.1}{2.05}{0.38}{TF-IDF}
+  \ffitem{bm25}{fflexical}{2.75}{-1.56}{2.05}{0.38}{BM25\ffkind{baseline}}
+  \ffitem{rm3}{fflexical}{2.75}{-2.02}{2.05}{0.38}{BM25 + RM3}
+  \ffitem{lsi}{fflexical}{2.75}{-2.48}{2.05}{0.38}{LSI}
+  \node[module=ffneural, minimum width=2.25cm, minimum height=2.25cm] (neu) at (5.0,-0.7) {};
+  \node[mtitle=ffneural, font=\sffamily\ffsmall\bfseries] at ([shift={(1.2mm,-1.2mm)}]neu.north west) {Neural};
+  \ffitem{bge}{ffneural}{5.1}{-1.1}{2.05}{0.38}{bge-base\ffkind{dense}}
+  \ffitem{medcpt}{ffneural}{5.1}{-1.56}{2.05}{0.38}{MedCPT\ffkind{dense}}
+  \ffitem{splade}{ffneural}{5.1}{-2.02}{2.05}{0.38}{SPLADE-v3\ffkind{sparse}}
+
+  \ffstage{second}{fffusion}{7.65}{0}{2.75}{3.1}{Second stage}{improves the top 10}
+  \ffitem{rrf}{fffusion}{7.8}{-0.75}{2.45}{1.0}{\textbf{RRF}\\fuses the BM25\\and bge lists}
+  \ffitem{rerank}{fffusion}{7.8}{-1.9}{2.45}{1.0}{\textbf{Cross-encoder}\\reranks the\\BM25 top 100}
+
+  \ffstage{rag}{ffrag}{10.7}{0}{2.45}{3.1}{Claim check}{RAG with an LLM}
+  \ffitem{llm}{ffrag}{10.85}{-0.75}{2.15}{1.0}{\textbf{LLM} (DeepSeek)\\reads the\\top 3 abstracts}
+  \ffitem{json}{ffrag}{10.85}{-1.9}{2.15}{1.0}{gives a label\\and evidence\\sentences}
+
+  \ffstage{answer}{ffrag}{13.45}{0}{2.45}{3.1}{Answer}{one of three labels}
+  \ffchip{ffsupport}{13.6}{-0.8}{2.15}{SUPPORT}
+  \ffchip{ffcontra}{13.6}{-1.35}{2.15}{CONTRADICT}
+  \ffchip{ffnei}{13.6}{-1.9}{2.15}{NOT ENOUGH INFO}
+  \node[txt, text=ffrag!75!black, font=\sffamily\fftiny\itshape] at (13.6,-2.5)
+    {+ evidence sentences};
+
+  \draw[flow] (2.2,-1.55) -- (2.5,-1.55);
+  \draw[flow] (7.35,-1.55) -- (7.65,-1.55);
+  \draw[flow] (10.4,-1.55) -- (10.7,-1.55);
+  \draw[flow] (13.15,-1.55) -- (13.45,-1.55);
+
+  % ================================================================ row 2: one real claim
+  \node[module=ffcommon, minimum width=3.4cm, minimum height=3.25cm] (ex) at (0,-3.4) {};
+  \node[mtitle=ffcommon] at ([shift={(1.6mm,-1.5mm)}]ex.north west) {Test claim 1088};
+  \node[txt, text width=3.05cm, font=\sffamily\ffsmall\itshape] at (0.18,-3.85)
+    {``Silencing of Bcl2 is important for the maintenance and progression of tumors.''};
+  \node[txt, font=\sffamily\fftiny] at (0.18,-5.65) {Correct label:};
+  \ffchip{ffcontra}{0.18}{-5.98}{2.0}{CONTRADICT}
+
+  % BM25 lane
+  \node[module=fflexical, minimum width=12.15cm, minimum height=1.55cm] (lane1) at (3.75,-3.4) {};
+  \node[mtitle=fflexical] at (3.92,-3.55) {BM25};
+  \node[txt, font=\sffamily\fftiny\itshape, text=fflexical!75!black] at (3.92,-3.9) {top 3};
+  \node[txt, text width=7.0cm, font=\sffamily\fftiny] at (4.95,-3.55) {%
+    1.\ DNMT1 inhibition reprograms pancreatic cancer \dots\\
+    2.\ Suppression of intestinal neoplasia by deletion \dots\\
+    3.\ Reactive oxygen species, DNA damage, and \dots\\
+    \textcolor{ffcontra}{\textbf{The correct abstract is only at rank 72.}}};
+  \ffchip{ffnei}{12.3}{-3.55}{3.45}{NOT ENOUGH INFO \ding{55}}
+  \node[txt, text width=3.45cm, font=\sffamily\fftiny] at (12.3,-4.08)
+    {Wrong: the LLM finds no evidence in these 3 abstracts.};
+
+  % bge lane
+  \node[module=ffneural, minimum width=12.15cm, minimum height=1.55cm] (lane2) at (3.75,-5.1) {};
+  \node[mtitle=ffneural] at (3.92,-5.25) {bge};
+  \node[txt, font=\sffamily\fftiny\itshape, text=ffneural!75!black] at (3.92,-5.6) {top 3};
+  \node[txt, text width=7.0cm, font=\sffamily\fftiny] at (4.95,-5.25) {%
+    1.\ \textcolor{ffsupport}{Antiapoptotic BCL-2 is required for maintenance of a \dots}\\
+    2.\ BCL9 promotes tumor progression by conferring \dots\\
+    3.\ BCL-6 represses genes that function in lymphocyte \dots\\
+    \textcolor{ffsupport}{\textbf{The correct abstract is at rank 1.}}};
+  \ffchip{ffcontra}{12.3}{-5.25}{3.45}{CONTRADICT \ding{51}}
+  \node[txt, text width=3.45cm, font=\sffamily\fftiny] at (12.3,-5.78)
+    {Correct. Evidence: ``Eliminating BCL-2 yielded rapid loss of leukemic cells \dots''};
+
+  \draw[flow] (3.4,-4.55) -- (3.75,-4.175);
+  \draw[flow] (3.4,-5.45) -- (3.75,-5.875);
+  \draw[flow] (11.95,-3.765) -- (12.25,-3.765);
+  \draw[flow] (11.95,-5.465) -- (12.25,-5.465);
+
+  % ================================================================ row 3: main results
+  \foreach \x/\col/\headline/\note in {%
+      0/fffusion/{0.679 $\rightarrow$ 0.790}/{NDCG@10: BM25 $\rightarrow$ cross-encoder reranker (+16\%, $p<0.001$)},
+      5.4/ffneural/{0.925 $\rightarrow$ 0.982}/{Recall@100: BM25 $\rightarrow$ MedCPT, a biomedical dense model},
+      10.8/ffrag/{0.563 $\rightarrow$ 0.797 $\rightarrow$ 0.850}/{RAG accuracy: claim only $\rightarrow$ bge top 3 $\rightarrow$ correct abstracts}} {
+    \node[module=\col, minimum width=5.1cm, minimum height=1.25cm] at (\x,-6.95) {};
+    \node[txt, text=\col!75!black, font=\sffamily\ffbig\bfseries] at (\x+0.2,-7.08) {\headline};
+    \node[txt, text width=4.75cm, font=\sffamily\fftiny] at (\x+0.2,-7.62) {\note};
+  }
+\end{tikzpicture}%
+\endgroup%

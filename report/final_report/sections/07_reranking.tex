@@ -1,0 +1,15 @@
+% Section 7. Owner: Hung.
+\section{Reranking}
+\label{sec:rerank}
+
+\begin{todo}{Hung --- about 1.5 pages}
+\begin{itemize}
+  \item Bi-encoder vs.\ cross-encoder: the cross-encoder reads the claim and the abstract
+        together, so it is more accurate but too slow for all 5,183 abstracts.
+  \item Our setup: \code{ncbi/MedCPT-Cross-Encoder} re-scores the BM25 top 100.
+  \item Recall@100 does not change (0.925, the same 100 abstracts); NDCG@10 rises to 0.790.
+  \item Cost: time per claim (from Tuan's cost numbers).
+  \item Optional extension, only if done: fine-tuning on the 709 training claims.
+\end{itemize}
+Code: \code{src/fusion\_rerank/rerank.py} (PR \#31).
+\end{todo}

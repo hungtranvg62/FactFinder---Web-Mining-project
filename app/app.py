@@ -20,7 +20,7 @@ if __package__ in (None, ""):
 import gradio as gr  # noqa: E402
 
 from src.common.data import ROOT, load_corpus, load_labels, load_qrels, load_queries  # noqa: E402
-from src.common.evaluate import METRICS, load_run  # noqa: E402
+from src.common.evaluate import load_run  # noqa: E402
 
 RUNS_TEST_DIR = ROOT / "runs" / "test"
 RESULTS_DIR = ROOT / "results"
@@ -42,8 +42,6 @@ METHOD_ORDER = [
     "rerank",
     "rerank_ft",
     "linear",
-    "ref_bm25",
-    "ref_bge",
 ]
 
 METHOD_LABELS = {
@@ -58,8 +56,6 @@ METHOD_LABELS = {
     "rerank": "Cross-Encoder Rerank",
     "rerank_ft": "Fine-tuned Rerank",
     "linear": "Linear Fusion",
-    "ref_bm25": "Ref BM25 (Pyserini)",
-    "ref_bge": "Ref BGE (Pyserini)",
 }
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
@@ -89,10 +85,12 @@ def _method_sort_key(method: str) -> tuple[int, str]:
 
 
 def discover_test_methods() -> list[str]:
-    """List every method that has a saved run file in runs/test/."""
+    """List every non-reference method that has a saved run file in runs/test/."""
     if not RUNS_TEST_DIR.exists():
         return []
-    methods = [p.stem for p in RUNS_TEST_DIR.glob("*.trec")]
+    methods = [
+        p.stem for p in RUNS_TEST_DIR.glob("*.trec") if not p.stem.startswith("ref_")
+    ]
     return sorted(methods, key=_method_sort_key)
 
 
@@ -113,7 +111,7 @@ def get_test_run(method: str) -> dict[str, dict[str, float]]:
 
 @lru_cache(maxsize=1)
 def get_live_bge():
-    """Lazy-load BGE model and FAISS index using src/neural/dense_bge.py (no Java needed)."""
+    """Load BGE model and FAISS index using src/neural/dense_bge.py (no Java needed)."""
     from src.neural.dense_bge import build_index, corpus_vectors, load_model
 
     model = load_model()
@@ -185,7 +183,7 @@ def retrieve_live(method: str, claim_text: str, k: int) -> list[tuple[str, float
 def retrieve_for_method(
     method: str, claim_text: str, qid: str | None, k: int
 ) -> tuple[list[tuple[str, float]], str | None]:
-    """Return ([(doc_id, score), ...], note_or_None)."""
+    """Return ([(doc_id, score), ...], plain_text_note_or_None)."""
     if qid is not None:
         run_path = RUNS_TEST_DIR / f"{method}.trec"
         if not run_path.exists():
@@ -200,7 +198,7 @@ def retrieve_for_method(
             return [], f"Live search failed for {method}: {exc}"
 
     return [], (
-        "Live search for new claims supports <b>dense_bge</b> (and <b>tfidf</b>) without Java. "
+        "Live search for new claims supports dense_bge (and tfidf) without Java. "
         "Select a SciFact test claim to compare precomputed runs for this method."
     )
 
@@ -211,7 +209,7 @@ def _label_badge(label: str) -> str:
     colors = {
         "SUPPORT": ("#166534", "#dcfce7", "#86efac"),
         "CONTRADICT": ("#991b1b", "#fee2e2", "#fca5a5"),
-        "NOT_ENOUGH_INFO": ("#854d0e", "#fef9c3", "#fde047"),
+        "NOT_ENOUGH_INFO": ("#374151", "#f3f4f6", "#d1d5db"),
     }
     fg, bg, border = colors.get(label, ("#374151", "#f3f4f6", "#d1d5db"))
     return (
@@ -283,7 +281,7 @@ def run_search(claim_input: str, selected_methods: list[str]) -> tuple[str, str]
             f"<b>SciFact Test Claim #{html.escape(qid)}</b> &nbsp;·&nbsp; "
             f"Gold label: {_label_badge(gold_label)} &nbsp;·&nbsp; "
             f"Gold relevant abstracts: <b>{len(gold_docs)}</b> "
-            f"({', '.join(sorted(gold_docs))})<br>"
+            f"({html.escape(', '.join(sorted(gold_docs)))})<br>"
             f'<span style="color:#1f2937;">"{html.escape(claim_text)}"</span>'
             f"</div>"
         )
@@ -315,7 +313,8 @@ def run_search(claim_input: str, selected_methods: list[str]) -> tuple[str, str]
         if note:
             inner = (
                 f'<div style="padding:12px;border-radius:8px;background:#f9fafb;'
-                f'border:1px dashed #d1d5db;font-size:13px;color:#4b5563;">{note}</div>'
+                f'border:1px dashed #d1d5db;font-size:13px;color:#4b5563;">'
+                f"{html.escape(note)}</div>"
             )
         elif not docs:
             inner = '<div style="padding:12px;color:#6b7280;font-size:13px;">No abstracts returned.</div>'
@@ -388,7 +387,8 @@ def run_rag_check(claim_input: str, rag_method: str) -> str:
         msg = note or "No abstracts were retrieved for this claim."
         return (
             f'<div style="padding:12px;border-radius:10px;background:#fee2e2;color:#991b1b;">'
-            f"Could not retrieve top-{TOP_K_RAG} abstracts using <b>{html.escape(method)}</b>: {msg}</div>"
+            f"Could not retrieve top-{TOP_K_RAG} abstracts using <b>{html.escape(method)}</b>: "
+            f"{html.escape(msg)}</div>"
         )
 
     corpus, _, _, test_labels, _ = get_dataset()
@@ -453,12 +453,16 @@ def load_results_data(split: str) -> tuple[list[list], str, list[tuple[str, str]
     rows = []
     if split_dir.exists():
         for path in sorted(split_dir.glob("*.json")):
+            if path.stem.startswith("ref_"):
+                continue
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 continue
-            mean = data.get("mean", {})
             method = data.get("method", path.stem)
+            if method.startswith("ref_"):
+                continue
+            mean = data.get("mean", {})
             t_test = data.get("t_test", {})
             p_ndcg = t_test.get("ndcg@10", {}).get("p") if isinstance(t_test, dict) else None
             p_str = f"{p_ndcg:.4f}" if isinstance(p_ndcg, (int, float)) else "baseline / —"
@@ -666,6 +670,8 @@ def build_app() -> gr.Blocks:
 
 def main() -> None:
     _load_dotenv()
+    print("Preloading BGE model and FAISS index for live search...")
+    get_live_bge()
     demo = build_app()
     demo.launch()
 

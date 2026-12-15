@@ -8,4 +8,9 @@ tqdm
 sentence-transformers>=3.0
 torch
 transformers
-gradio>=6.33.0
+openai
+python-dotenv
+pandas
+matplotlib
+gradio>=6,<7
+huggingface-hub<1.0

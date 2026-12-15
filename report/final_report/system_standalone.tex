@@ -1,0 +1,12 @@
+% Compile this file to get the system figure alone, as a tightly cropped vector PDF
+% (system_standalone.pdf). Use that PDF in slides or other documents.
+%     pdflatex system_standalone.tex
+\documentclass[border=2mm]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{pifont}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\input{system}
+\end{document}

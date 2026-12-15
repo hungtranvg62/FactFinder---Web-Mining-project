@@ -1,0 +1,51 @@
+{
+  "input": "none",
+  "split": "test",
+  "claims": 300,
+  "top_k": null,
+  "accuracy": 0.5633333333333334,
+  "macro_f1": 0.499820773706124,
+  "f1_per_label": {
+    "SUPPORT": 0.6942675159235668,
+    "CONTRADICT": 0.6233766233766234,
+    "NOT_ENOUGH_INFO": 0.18181818181818182
+  },
+  "confusion_matrix": {
+    "labels": [
+      "SUPPORT",
+      "CONTRADICT",
+      "NOT_ENOUGH_INFO"
+    ],
+    "rows_gold_cols_predicted": [
+      [
+        109,
+        9,
+        6
+      ],
+      [
+        14,
+        48,
+        2
+      ],
+      [
+        67,
+        33,
+        12
+      ]
+    ]
+  },
+  "invalid_labels": 0,
+  "evidence": {
+    "valid": 0,
+    "invalid": 0,
+    "invalid_rate": 0.0
+  },
+  "models": [
+    "deepseek-flash"
+  ],
+  "tokens": {
+    "prompt": 59460,
+    "completion": 190589
+  },
+  "answers_file": "results/test/rag/none.jsonl"
+}

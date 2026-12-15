@@ -60,16 +60,16 @@ Source: the SciFact paper only (Wadden et al., EMNLP 2020, 17-page version with 
 | --- | --- |
 | Abstracts | 5,183, about 200 words each (26 to 1,524), about 9 sentences |
 | Abstracts that are correct for at least one claim | 667 (the rest are distractors) |
-| Abstracts longer than 400 words | 128. Neural models read at most 512 tokens, so the end of these is cut off. |
+| Abstracts longer than 512 tokens (bge tokenizer, title + text) | 455 (8.8%). Neural models read at most 512 tokens, so the end of these is cut off. |
 | Claims | 1,109 = 809 BEIR train + 300 BEIR test |
 | Our split | train 709, dev 100 (stratified, seed 42), test 300 |
 | Claim length | about 12 words (3 to 39) |
 | Correct abstracts per test claim | 1 for 277 claims, 2 for 14, 3 for 4, 4 for 3, 5 for 2. So P@10 is at most about 0.1. |
 | Test labels | 124 SUPPORT, 64 CONTRADICT, 112 NOT ENOUGH INFO |
 | Test pairs with evidence sentences | 209 of 339 |
-| Word overlap, claim vs. its correct abstract (no stopwords) | about 50% on average. 80 of 339 test pairs share less than 30%. |
+| Word overlap, claim vs. its correct abstract (no stopwords, stemmed) | 58% on average. 48 of 339 test pairs share less than 30%. |
 | Test claims with a number | 114 |
-| Test claims with a negation word | 26 |
+| Test claims with a negation word | 27 |
 
 The low word overlap is the main reason to expect neural methods to beat BM25: they can match meaning, not only the same words.
 
@@ -111,7 +111,7 @@ Examples (test claim → its sibling, both with the same correct abstract):
 - **Fusion.** The lecture's "Reciprocal Ranking" (slide 57) is RRF with k = 0. Standard RRF uses 1/(60 + rank) ([Cormack et al., 2009](https://dl.acm.org/doi/10.1145/1571941.1572114)). Score fusion (CombSUM, CombMNZ) needs score normalization, because BM25 scores are about 10 to 30 but cosine scores are 0 to 1.
 - **MedCPT** ([model card](https://huggingface.co/ncbi/MedCPT-Article-Encoder), [paper](https://arxiv.org/abs/2307.00589), [code](https://github.com/ncbi/medcpt)):
   - Two encoders, both started from PubMedBERT: the Query Encoder for claims, the Article Encoder for title + abstract. Output: a 768-number vector from the [CLS] token.
-  - Trained on 255 million query–article pairs from PubMed search logs. SciFact abstracts are PubMed papers, so MedCPT has probably seen many of them. It never saw SciFact's claims or labels. Say this in one sentence in the report.
+  - Trained on 255 million query–article pairs from PubMed search logs (2020–2022), with no labelled datasets. The paper tests it on SciFact zero-shot (no SciFact data in training).
   - The released model is slightly different from the version in the paper.
   - **Our setup** (`src/neural/medcpt.py`): the abstract goes in as a [title, abstract] pair, as in the model card, not as one string. Scores are the raw dot product with FAISS `IndexFlatIP`, no normalization, as in the paper. Retriever only, without MedCPT's own re-ranker.
   - **Dev result (2026-12-08, 100 claims, not final):** NDCG@10 0.699, between bge (0.743, p = 0.035) and `ref_bm25` (0.646, p = 0.021). Recall@100 0.98, the highest of all methods so far (bge 0.96, BM25 0.92).
@@ -146,7 +146,39 @@ Examples (test claim → its sibling, both with the same correct abstract):
 4. CONTRADICT claims were written by hand as negations, so they may not look like real contradictions in the literature (section 2).
 5. 112 of 300 test claims have no evidence, so NOT ENOUGH INFO is a large class.
 6. 196 of 300 test claims share their correct abstract with a train or dev claim (section 4). This does not affect zero-shot methods, but it would inflate a fine-tuned model.
-7. Neural models cut abstracts longer than 512 tokens (128 abstracts).
-8. MedCPT has probably seen SciFact's abstracts during training (section 6).
-9. Dev has only 100 claims, so small dev differences can be luck.
-10. Some relevant abstracts may be unlabeled, so a method can be punished for a correct result (false negatives). The paper argues this risk is low (section 2).
+7. Neural models cut abstracts longer than 512 tokens (455 abstracts, 8.8%).
+8. Dev has only 100 claims, so small dev differences can be luck.
+9. Some relevant abstracts may be unlabeled, so a method can be punished for a correct result (false negatives). The paper argues this risk is low (section 2).
+
+## 9. EDA figures for the defense
+
+All numbers come from [notebooks/02_eda.ipynb](../notebooks/02_eda.ipynb). The figures are in `report/figures/eda/`.
+
+| # | Figure | What to say |
+| --- | --- | --- |
+| 1 | [Label mix by split](../report/figures/eda/fig1_labels_by_split.png) | Our dev split is fair: train, dev and test all have 41% SUPPORT, 21% CONTRADICT and 37-38% NOT ENOUGH INFO. |
+| 2 | [Abstract and claim lengths](../report/figures/eda/fig2_lengths.png) | Short queries (12 words) against long documents (200 words) is the core difficulty. 9% of abstracts are cut at 512 tokens by the neural models. |
+| 3 | [Correct abstracts per claim](../report/figures/eda/fig3_correct_per_claim.png) | 277 of 300 test claims have one correct abstract, so P@10 is at most 0.113. That is why NDCG@10 is our main metric. |
+| 4 | [Word overlap](../report/figures/eda/fig4_word_overlap.png) | On average 42% of a claim's words are missing from its correct abstract. This motivates neural methods, which match meaning instead of words. |
+| 5 | [Overlap vs. NDCG@10](../report/figures/eda/fig5_overlap_vs_ndcg.png) | Neural methods almost double BM25 on the quarter of claims with the lowest overlap (bge 0.43 vs BM25 0.24, p < 0.001), but BM25 is best on the highest-overlap quarter (0.96 vs bge 0.91, p = 0.02). The methods complement each other, which motivates fusion (RRF). |
+
+Extra, for questions: [where the evidence sits](../report/figures/eda/extra_evidence_position.png) (rarely the first sentence, peak at sentences 3 to 5; useful for RAG) and [Zipf's law](../report/figures/eda/extra_zipf.png) (from the lecture).
+
+## 10. Report outline
+
+Order of the sections (agreed on Dec 15, 2026):
+
+The LaTeX skeleton, with a TODO box and an owner for each part, is in [report/final_report/](../report/final_report/README.md).
+
+1. Introduction
+2. Related Work
+3. Dataset and EDA
+4. Lexical methods
+5. Neural methods
+6. Fusion (RRF)
+7. Reranking
+8. RAG
+9. Results
+10. Discussion
+11. Demo
+12. Conclusion
