@@ -147,12 +147,12 @@ BM25 is the baseline, and NDCG@10 on the 300 test claims is the main score. If o
 
 ## 6. RAG and the Gradio app
 
-RAG shows whether better search leads to better answers. An LLM reads the top 3 abstracts for a claim and answers SUPPORTS, REFUTES or NOT ENOUGH INFO, with the evidence sentences it used.
+RAG shows whether better search leads to better answers. An LLM reads the top 3 abstracts for a claim and answers SUPPORT, CONTRADICT or NOT_ENOUGH_INFO, with the evidence sentences it used.
 
 - **Labels:** SUPPORT / CONTRADICT from the original SciFact release.
 - **Metrics:** accuracy and macro-F1.
 - **Four inputs to compare:** no retrieval, BM25 top 3, best method top 3, and the gold abstracts.
-- **LLM:** Gemini or Groq API, with the key kept in `.env` and never pushed.
+- **LLM:** DeepSeek API (`deepseek-flash`, with thinking), with the key kept in `.env` and never pushed.
 - **Order:** test the prompt on dev first, then run test once.
 
 **Gradio app** (`app/app.py`)
