@@ -2,40 +2,22 @@
 \section{Related Work}
 \label{sec:related}
 
-\begin{todo}{Tuan, about 1.5 to 2 pages, one paragraph per subsection}
-Describe earlier work, not our own results. Every claim needs a citation. Add any new paper
-to \code{references.bib} (copy the BibTeX from Google Scholar or the paper's page, and check it).
-Papers already in \code{references.bib} are listed below.
-\end{todo}
-
 \subsection{Scientific claim verification}
-\begin{todo}{Tuan}
-SciFact~\cite{wadden2020} and the BEIR benchmark~\cite{thakur2021}; fact checking in general,
-e.g.\ FEVER~\cite{thorne2018}. Facts about SciFact: \code{docs/report-notes.md}, sections 1 and 2.
-\end{todo}
+\label{sec:related-scifact}
+Automated fact-checking checks a claim by finding relevant text and deciding if that text supports or refutes it. Early benchmarks such as FEVER~\cite{thorne2018} used general claims from Wikipedia. To test scientific claims, Wadden et al.~\cite{wadden2020} built SciFact. It pairs biomedical claims written by experts with paper abstracts. Systems must retrieve the right abstract and predict one of three labels: \textsc{Support}, \textsc{Contradict}, or \textsc{Not Enough Info}. Thakur et al.~\cite{thakur2021} later added SciFact to the BEIR zero-shot benchmark. Their results show that zero-shot neural models still struggle on biomedical claims compared to strong lexical baselines.
 
 \subsection{Lexical retrieval}
-\begin{todo}{Tuan}
-Vector space model and TF-IDF, BM25~\cite{robertson2009}, pseudo-relevance feedback and
-RM3~\cite{lavrenko2001,abduljaleel2004}, LSI~\cite{deerwester1990}. Say which ones are in the lecture.
-Pyserini~\cite{lin2021} as the reference toolkit.
-\end{todo}
+\label{sec:related-lexical}
+Classical retrieval methods match exact words between a query and a document, as covered in the course lectures. The vector space model~\cite{salton1975} scores documents with TF-IDF weights and cosine similarity. Okapi BM25~\cite{robertson2009} improves on TF-IDF by limiting repeated term counts and adjusting for document length. When claims use different words from the abstract, pseudo-relevance feedback expands the query with words from top documents. Relevance Model 3 (RM3)~\cite{lavrenko2001,abduljaleel2004} mixes these feedback terms with the original query. Latent Semantic Indexing (LSI)~\cite{deerwester1990} instead maps the TF-IDF matrix into a smaller topic space using singular value decomposition. In practice, Pyserini~\cite{lin2021} is a standard Lucene toolkit for reproducible BM25 and RM3 baselines.
 
 \subsection{Neural retrieval}
-\begin{todo}{Tuan}
-Dense retrieval with general models (bge~\cite{xiao2023}) and biomedical models
-(MedCPT~\cite{jin2023}); learned sparse retrieval (SPLADE~\cite{formal2021,lassance2024});
-fast vector search with FAISS~\cite{johnson2019}.
-\end{todo}
+\label{sec:related-neural}
+Neural retrievers handle different wording by encoding claims and abstracts with pre-trained transformers. General bi-encoders such as BGE~\cite{xiao2023} map queries and documents into one shared dense vector space. Domain models such as MedCPT~\cite{jin2023} are trained on PubMed search logs for zero-shot biomedical retrieval. Both rely on fast vector search libraries such as FAISS~\cite{johnson2019}. Another option is learned sparse retrieval, such as SPLADE~\cite{formal2021} and SPLADE-v3~\cite{lassance2024}. These models predict sparse word weights that add related terms while still working with inverted indexes.
 
 \subsection{Rank fusion and reranking}
-\begin{todo}{Tuan}
-Reciprocal rank fusion~\cite{cormack2009} and the other fusion methods from the lecture
-(CombSUM, CombMNZ, Borda); cross-encoder reranking~\cite{nogueira2019}.
-\end{todo}
+\label{sec:related-fusion}
+Lexical and neural retrievers often make different errors, so combining their ranked lists can improve results. Score-based methods covered in the course, such as CombSUM, CombMNZ~\cite{fox1994} and Borda count, merge lists using scores or rank votes. Reciprocal Rank Fusion (RRF)~\cite{cormack2009} is simpler: it sums $1/(k + r)$ over each model's rank $r$ without scaling scores. Two-stage pipelines use a fast first-stage retriever to pick top candidates, then score them again with a cross-encoder~\cite{nogueira2019}. The cross-encoder reads the claim and abstract together; this is slower, but it puts better abstracts at the top.
 
 \subsection{Retrieval-augmented generation}
-\begin{todo}{Tuan}
-RAG~\cite{lewis2020}: an LLM answers using retrieved text. Add one or two papers that use
-an LLM to check claims.
-\end{todo}
+\label{sec:related-rag}
+Retrieval-Augmented Generation (RAG)~\cite{lewis2020} feeds retrieved documents to a language model before it answers. In this way, the model does not rely only on what it learned in training. Recent work uses this idea for fact-checking by asking an LLM to verify claims against retrieved text and explain its choice. For example, FActScore~\cite{min2023} splits long text into single claims and checks each one against retrieved sources. Wang and Shu~\cite{wang2023} also use retrieved knowledge with LLMs to produce explainable claim verdicts. FactFinder uses this retrieve-then-verify design on SciFact abstracts.

@@ -2,12 +2,16 @@
 \section{Demo}
 \label{sec:demo}
 
-\begin{todo}{Tuan, about 1.5 pages}
-\begin{itemize}
-  \item What the Gradio app does: search a claim, compare methods side by side, highlight the
-        correct abstracts for test claims, run the claim check, show the results.
-  \item 1 or 2 screenshots (put them in \code{report/figures/app/}).
-  \item How to run it (\code{python app/app.py}) and the link to the demo video (issue \#23).
-\end{itemize}
-Code: \code{app/app.py} (PR \#34).
-\end{todo}
+We built an interactive web app in \code{app/app.py} using Gradio~\cite{abid2019}. The app has two tabs. In the \emph{Search \& Verify Claim} tab, users can pick any of the 300 test claims, try a quick example, or enter a new claim. Users can select any of the nine retrievers to compare their top-5 abstracts side by side. For test claims, gold abstracts are highlighted in green with a hit counter. For custom claims, the app runs live search with a preloaded BGE index or TF-IDF without needing Java. Clicking \emph{Check Claim (RAG)} sends the top-3 abstracts to \code{ClaimVerifier}. It then shows the verdict (\textsc{Support}, \textsc{Contradict}, or \textsc{Not Enough Info}), a short explanation, and cited evidence sentences. The \emph{Results \& Charts} tab shows saved metric tables from \code{results/} and project figures from \code{report/figures/}.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\linewidth]{app/demo.png}
+  \caption{FactFinder Gradio web app (\code{app/app.py}) showing claim search across retrievers and RAG claim verification.}
+  \label{fig:demo}
+\end{figure}
+
+Figure~\ref{fig:demo} shows the main interface. To run the app locally after installing \code{requirements.txt} and setting \code{DEEPSEEK\_API\_KEY} in \code{.env}, execute:
+\begin{verbatim}
+python app/app.py
+\end{verbatim}
