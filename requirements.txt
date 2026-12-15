@@ -8,3 +8,4 @@ tqdm
 sentence-transformers>=3.0
 torch
 transformers
+gradio>=6.33.0
