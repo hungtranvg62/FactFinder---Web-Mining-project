@@ -2,8 +2,11 @@
 
 Put the final presentation here:
 
-- `FactFinder_slides.pptx`: the deck, made from the [HUST template](../template/hust_powerpoint_template_part01.pptx).
-- `FactFinder_slides.pdf`: a PDF copy, in case the room's computer has no PowerPoint.
+- `slide_08_factfinder_scientific_claim_verification.pptx`: the deck, made from the [HUST template](../template/hust_powerpoint_template_part01.pptx).
+- `slide_08_factfinder_scientific_claim_verification.pdf`: a PDF copy, in case the room's computer has no PowerPoint.
+
+The final report is `report/final_report/Report_08_factfinder_scientific_claim_verification.pdf`.
+The file names follow the course rule: `slide_[Group_ID]_[title]` and `Report_[Group_ID]_[title]`.
 
 Each file must be 20 MB or less (our CI rule). If the deck is too big, use **File > Compress Pictures** in PowerPoint.
 

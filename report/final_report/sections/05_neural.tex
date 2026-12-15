@@ -5,7 +5,10 @@
 Lexical methods match words. Neural methods use a transformer, a neural network trained on
 large amounts of text, to turn a claim and an abstract into vectors. Two texts with the same
 meaning but different words can then still match. We use three pre-trained models with no
-fine-tuning (zero-shot). Like the lexical methods, each one searches all 5,183 abstracts and
+fine-tuning (zero-shot). They cover the three main kinds of neural search: a general dense model
+(bge), a dense model trained on biomedical searches (MedCPT), to test if training in the same
+field helps, and a learned sparse model (SPLADE-v3), which still matches words but adds related
+ones. Like the lexical methods, each one searches all 5,183 abstracts and
 returns the top 100 for every claim. Table~\ref{tab:neural} compares them.
 
 \begin{table}[!ht]
@@ -55,8 +58,9 @@ weight to each of the 30,522 words in BERT's vocabulary, and most weights are ze
 is the dot product of the claim's and the abstract's weights, so it works like a weighted word
 match. Unlike BM25, the model learns the weights, and it also adds related words that are not
 in the text (expansion). For claim 79, ``Active caspase-11 protein promotes pyroptosis.'', it
-adds ``promote'', ``induce'' and ``enzyme''. An abstract has 286 non-zero words on average,
-and the whole index takes only 8 MB on disk. Our test NDCG@10 is 0.716, close to Pyserini's 0.714
+adds ``promote'', ``induce'' and ``enzyme''. An abstract has 286 non-zero words on average:
+only these words have a weight above zero and can match the claim, and the other 30,000 or so
+are ignored. This is why the whole index takes only 8 MB on disk. Our test NDCG@10 is 0.716, close to Pyserini's 0.714
 (Pyserini rounds the weights to whole numbers).
 
 SPLADE gains less over BM25 than the dense models. One possible reason: BERT's general

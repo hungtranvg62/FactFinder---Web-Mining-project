@@ -2,7 +2,16 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-\begin{todo}{Hung, about 0.5 page}
-The main findings in 3 to 4 sentences (no new numbers), then future work: fine-tune the
-reranker on the training claims, test more LLMs, try other BEIR datasets.
-\end{todo}
+We compared classical and neural search for scientific claims on BEIR SciFact, with the same
+data and the same evaluation for every method. Neural models beat BM25, mostly on claims that use
+other words than their abstracts, while query expansion with RM3 does not help BM25. Fusing BM25
+and bge ties with bge alone, but a cross-encoder reranker on the BM25 top 100 gives the best
+ranking, at a much higher cost in time. For claim checking, giving the LLM retrieved abstracts
+matters much more than which retriever finds them, and the LLM itself now causes most of the
+errors.
+
+\textbf{Future work.} First, fine-tune the reranker on the training claims whose correct
+abstracts are not in the test set, and rerank the top 100 of a first stage with higher recall,
+such as MedCPT or RRF. Second, test more LLMs, prompts and numbers of abstracts for claim
+checking. Third, run the same comparison on other BEIR datasets, to see if our findings hold
+outside biomedicine.

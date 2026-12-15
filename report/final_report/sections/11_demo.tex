@@ -4,14 +4,23 @@
 
 We built an interactive web app in \code{app/app.py} using Gradio~\cite{abid2019}. The app has two tabs. In the \emph{Search \& Verify Claim} tab, users can pick any of the 300 test claims, try a quick example, or enter a new claim. Users can select any of the nine retrievers to compare their top-5 abstracts side by side. For test claims, gold abstracts are highlighted in green with a hit counter. For custom claims, the app runs live search with a preloaded BGE index or TF-IDF without needing Java. Clicking \emph{Check Claim (RAG)} sends the top-3 abstracts to \code{ClaimVerifier}. It then shows the verdict (\textsc{Support}, \textsc{Contradict}, or \textsc{Not Enough Info}), a short explanation, and cited evidence sentences. The \emph{Results \& Charts} tab shows saved metric tables from \code{results/} and project figures from \code{report/figures/}.
 
-\begin{figure}[!ht]
-  \centering
-  \includegraphics[width=\linewidth]{app/demo.png}
-  \caption{FactFinder Gradio web app (\code{app/app.py}) showing claim search across retrievers and RAG claim verification.}
-  \label{fig:demo}
-\end{figure}
+Figure~\ref{fig:demo} shows the app on the same test claim as Figure~\ref{fig:system}, with BM25
+and bge side by side. It is a small example of the pattern in Figure~\ref{fig:overlap-ndcg}: when
+the claim and the abstract use different words, BM25 fails, but bge still finds the abstract.
 
-Figure~\ref{fig:demo} shows the main interface. To run the app locally after installing \code{requirements.txt} and setting \code{DEEPSEEK\_API\_KEY} in \code{.env}, execute:
+To run the app locally after installing \code{requirements.txt} and setting \code{DEEPSEEK\_API\_KEY} in \code{.env}, execute:
 \begin{verbatim}
 python app/app.py
 \end{verbatim}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\linewidth]{app/demo.png}
+  \caption{The app on test claim 1088, after \emph{Search Abstracts} and \emph{Check Claim (RAG)}.
+  (1)~The claim writes ``Bcl2'', but the correct abstract writes ``BCL-2''.
+  (2)~BM25 needs the same words, so it ranks the correct abstract only 72nd.
+  (3)~bge compares meaning, so it ranks the correct abstract first (green card).
+  (4)~The RAG check reads the top 3 bge abstracts and returns \textsc{Contradict}, the same as the
+  gold label. Its evidence sentence comes from the correct abstract.}
+  \label{fig:demo}
+\end{figure}

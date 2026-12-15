@@ -14,9 +14,14 @@ ranx~\cite{bassani2022}) on the 300 test claims.
   \item \textbf{Recall@100} is the share of correct abstracts found in the top 100. It shows
         how good a method is as a first stage.
   \item \textbf{MRR@10} is 1 divided by the rank of the first correct abstract (0 if it is not
-        in the top 10), averaged over claims. \textbf{MAP} and \textbf{P@10} are as in the
-        lecture.
+        in the top 10), averaged over claims.
+  \item \textbf{P@10} is the share of the top 10 that are correct abstracts. \textbf{MAP} (mean
+        average precision) takes, for each claim, the precision at every rank where a correct
+        abstract appears, averages these values, and then averages over all claims.
 \end{itemize}
+We report MAP and P@10 for completeness, but they matter less here. Most claims have only one
+correct abstract, so P@10 is at most 0.1 for them, even for a perfect ranking, and MAP is then
+almost the same as MRR.
 To check if a difference between two methods is real or just luck, we use a paired $t$-test.
 For each claim, we take the difference in NDCG@10 between the two methods, and test if the mean
 difference is different from zero. We call a difference significant when $p < 0.05$.

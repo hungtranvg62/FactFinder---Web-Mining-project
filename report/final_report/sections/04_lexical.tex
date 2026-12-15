@@ -31,7 +31,7 @@ TF-IDF turns each claim $q$ and abstract $d$ into a sparse word vector~\cite{sal
 \begin{equation}
   \mathrm{score}_{\text{TF-IDF}}(q, d) = \frac{\mathbf{v}_q \cdot \mathbf{v}_d}{\|\mathbf{v}_q\|_2 \, \|\mathbf{v}_d\|_2}.
 \end{equation}
-Using linear term frequency (\code{sublinear\_tf=False}) on cleaned tokens gives 0.5754 NDCG@10 and 0.8775 Recall@100 on dev.
+Using linear term frequency (\code{sublinear\_tf=False}) on cleaned tokens gives 0.5754 NDCG@10 and 0.8775 Recall@100 on dev. Linear TF is the simplest form: a word that appears ten times counts ten times as much. Sublinear TF ($1 + \log \mathrm{tf}$) limits this effect, like BM25 does, and scores higher on dev (0.6592 NDCG@10, 0.9075 Recall@100). We keep the simple linear version as our plain TF-IDF baseline, so its scores are a lower bound for TF-IDF.
 
 \subsection{BM25}
 \label{sec:lexical-bm25}
@@ -48,7 +48,7 @@ RM3~\cite{lavrenko2001,abduljaleel2004} uses pseudo-relevance feedback. It retri
 \begin{equation}
   P_{\text{RM3}}(w \mid q) = \lambda \, P_{\text{MLE}}(w \mid q) + (1 - \lambda) \, P_{\text{RM1}}(w \mid F_q).
 \end{equation}
-Here $F_q$ is the set of feedback abstracts. With BM25 fixed at $k_1 = 0.9$ and $b = 0.4$, we search $f_t, f_d \in \{5, 10, 20\}$ and $\lambda \in \{0.3, 0.5, 0.7\}$ on dev. The chosen setting ($f_d = 10$, $f_t = 20$, $\lambda = 0.7$) keeps more weight on the original claim than Pyserini's default ($\lambda = 0.5$). On dev, it raises Recall@100 from 0.9175 to 0.9400, while NDCG@10 stays nearly flat at 0.6445.
+Here $F_q$ is the set of feedback abstracts (the top $f_d$ abstracts that BM25 returns for the claim, which RM3 assumes are relevant without checking any label). With BM25 fixed at $k_1 = 0.9$ and $b = 0.4$, we search $f_t, f_d \in \{5, 10, 20\}$ and $\lambda \in \{0.3, 0.5, 0.7\}$ on dev. The chosen setting ($f_d = 10$, $f_t = 20$, $\lambda = 0.7$) keeps more weight on the original claim than Pyserini's default ($\lambda = 0.5$). On dev, it raises Recall@100 from 0.9175 to 0.9400, while NDCG@10 stays nearly flat at 0.6445.
 
 \subsection{Latent Semantic Indexing}
 \label{sec:lexical-lsi}
