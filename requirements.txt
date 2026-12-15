@@ -10,3 +10,5 @@ torch
 transformers
 openai
 python-dotenv
+pandas
+matplotlib
