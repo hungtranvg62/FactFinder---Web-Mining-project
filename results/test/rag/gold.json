@@ -1,0 +1,51 @@
+{
+  "input": "gold",
+  "split": "test",
+  "claims": 300,
+  "top_k": null,
+  "accuracy": 0.85,
+  "macro_f1": 0.8491183808325092,
+  "f1_per_label": {
+    "SUPPORT": 0.8546255506607929,
+    "CONTRADICT": 0.84375,
+    "NOT_ENOUGH_INFO": 0.8489795918367347
+  },
+  "confusion_matrix": {
+    "labels": [
+      "SUPPORT",
+      "CONTRADICT",
+      "NOT_ENOUGH_INFO"
+    ],
+    "rows_gold_cols_predicted": [
+      [
+        97,
+        6,
+        21
+      ],
+      [
+        2,
+        54,
+        8
+      ],
+      [
+        4,
+        4,
+        104
+      ]
+    ]
+  },
+  "invalid_labels": 0,
+  "evidence": {
+    "valid": 237,
+    "invalid": 0,
+    "invalid_rate": 0.0
+  },
+  "models": [
+    "deepseek-flash"
+  ],
+  "tokens": {
+    "prompt": 196259,
+    "completion": 115383
+  },
+  "answers_file": "results/test/rag/gold.jsonl"
+}

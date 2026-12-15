@@ -1,0 +1,53 @@
+{
+  "input": "ref_bm25",
+  "split": "dev",
+  "claims": 100,
+  "top_k": 3,
+  "accuracy": 0.84,
+  "macro_f1": 0.8438361790764537,
+  "f1_per_label": {
+    "SUPPORT": 0.8461538461538461,
+    "CONTRADICT": 0.8695652173913043,
+    "NOT_ENOUGH_INFO": 0.8157894736842105
+  },
+  "confusion_matrix": {
+    "labels": [
+      "SUPPORT",
+      "CONTRADICT",
+      "NOT_ENOUGH_INFO"
+    ],
+    "rows_gold_cols_predicted": [
+      [
+        33,
+        2,
+        6
+      ],
+      [
+        0,
+        20,
+        1
+      ],
+      [
+        4,
+        3,
+        31
+      ]
+    ]
+  },
+  "invalid_labels": 0,
+  "evidence": {
+    "valid": 87,
+    "invalid": 0,
+    "invalid_rate": 0.0
+  },
+  "models": [
+    "deepseek-flash"
+  ],
+  "tokens": {
+    "prompt": 131224,
+    "completion": 41015,
+    "reasoning": 30140
+  },
+  "answers_with_thinking": 100,
+  "answers_file": "results/dev/rag/ref_bm25.jsonl"
+}
