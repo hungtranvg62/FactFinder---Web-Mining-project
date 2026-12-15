@@ -1,81 +1,83 @@
+"""Prompts and labels for RAG claim checking.
 
-import json
+The labels have the same names as load_labels() in src/common/data.py, so predictions and
+gold labels can be compared directly. LABEL_ALIASES is the only label mapping in src/rag/.
+"""
+from __future__ import annotations
+
+import re
+
+LABELS = ("SUPPORT", "CONTRADICT", "NOT_ENOUGH_INFO")
+
+# Other names an LLM may use for the same label (after upper case and spaces -> "_").
+LABEL_ALIASES = {
+    "SUPPORT": "SUPPORT",
+    "SUPPORTS": "SUPPORT",
+    "SUPPORTED": "SUPPORT",
+    "CONTRADICT": "CONTRADICT",
+    "CONTRADICTS": "CONTRADICT",
+    "CONTRADICTED": "CONTRADICT",
+    "REFUTE": "CONTRADICT",
+    "REFUTES": "CONTRADICT",
+    "REFUTED": "CONTRADICT",
+    "NOT_ENOUGH_INFO": "NOT_ENOUGH_INFO",
+    "NOT_ENOUGH_INFORMATION": "NOT_ENOUGH_INFO",
+    "NEI": "NOT_ENOUGH_INFO",
+}
 
 
-LABELS = [
-    "SUPPORTS",
-    "REFUTES",
-    "NOT ENOUGH INFO"
-]
+def normalize_label(raw) -> str | None:
+    """Map an LLM label to SUPPORT, CONTRADICT or NOT_ENOUGH_INFO. None if it is unknown."""
+    key = re.sub(r"[\s\-]+", "_", str(raw).strip().upper())
+    return LABEL_ALIASES.get(key)
 
 
-def build_verification_prompt(
-    claim,
-    abstracts
-):
+_ANSWER_FORMAT = """Answer with one json object and nothing else, in this form:
+{"label": "SUPPORT", "explanation": "One or two sentences.", "evidence": [{"document_id": "123", "sentence": "An exact sentence."}]}"""
 
-    evidence_text = ""
 
-    for index, abstract in enumerate(
-        abstracts,
-        start=1
-    ):
-
-        evidence_text += (
-            f"\nDOCUMENT {index}\n"
-            f"Document ID: {abstract['doc_id']}\n"
-            f"Title: {abstract['title']}\n"
-            f"Abstract: {abstract['text']}\n"
-        )
-
+def build_prompt(claim: str, abstracts: list[dict]) -> str:
+    """The prompt for one claim. abstracts: [{"doc_id", "title", "text"}]; empty means no retrieval."""
     if not abstracts:
-        evidence_text = (
-            "No scientific abstracts were provided."
-        )
-
-    prompt = f"""
-You are a scientific claim verification assistant.
-
-TASK:
-Determine whether the scientific evidence supports,
-refutes, or is insufficient to verify the claim.
+        return f"""You check scientific claims.
 
 CLAIM:
 {claim}
 
-SCIENTIFIC EVIDENCE:
-{evidence_text}
+No abstracts are given. Use your own scientific knowledge.
 
-RULES:
+Choose one label:
+- SUPPORT: you know of scientific evidence that the claim is true.
+- CONTRADICT: you know of scientific evidence that the claim is false.
+- NOT_ENOUGH_INFO: you do not know enough to decide.
 
-1. Use only the provided evidence.
-2. Do not invent scientific facts.
-3. Distinguish direct evidence from assumptions.
-4. SUPPORTS means the evidence supports the claim.
-5. REFUTES means the evidence contradicts the claim.
-6. NOT ENOUGH INFO means the evidence is insufficient.
-7. If no evidence is provided, return NOT ENOUGH INFO.
-8. Return only sentences that actually appear in
-   the supplied abstracts as evidence.
-9. Do not treat absence of evidence as proof
-   that the claim is false.
+Return an empty evidence list.
 
-OUTPUT:
-Return valid JSON with this structure:
-
-{{
-    "label": "SUPPORTS",
-    "explanation": "Brief explanation.",
-    "evidence": [
-        {{
-            "document_id": "document ID",
-            "sentence": "Exact evidence sentence."
-        }}
-    ]
-}}
-
-Allowed labels:
-{json.dumps(LABELS)}
+{_ANSWER_FORMAT}
 """
 
-    return prompt
+    blocks = "\n\n".join(
+        f"[{i}] Document ID: {a['doc_id']}\nTitle: {a['title']}\nAbstract: {a['text']}"
+        for i, a in enumerate(abstracts, 1)
+    )
+    return f"""You check scientific claims against research abstracts.
+
+CLAIM:
+{claim}
+
+ABSTRACTS:
+{blocks}
+
+Choose one label:
+- SUPPORT: the abstracts give evidence that the claim is true.
+- CONTRADICT: the abstracts give evidence that the claim is false.
+- NOT_ENOUGH_INFO: the abstracts do not give enough evidence either way.
+
+Rules:
+1. Use only the abstracts above, not your own knowledge.
+2. An abstract on the same topic is not enough. It must say something about the claim itself.
+3. Copy each evidence sentence word for word from one abstract, and give that abstract's document ID.
+4. For NOT_ENOUGH_INFO, return an empty evidence list.
+
+{_ANSWER_FORMAT}
+"""

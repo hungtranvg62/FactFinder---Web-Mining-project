@@ -1,102 +1,68 @@
+"""Check one claim with an LLM, and keep only evidence sentences that really are in the abstracts."""
+from __future__ import annotations
 
-from src.rag.prompt import (
-    build_verification_prompt,
-    LABELS
-)
+from src.rag.prompt import build_prompt, normalize_label
 
-from src.rag.llm_client import GeminiClient
-import re
+
+def _squash(text) -> str:
+    """Collapse all runs of white space to one space, so line breaks do not break the match."""
+    return " ".join(str(text).split())
+
+
+def check_evidence(evidence, abstracts: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Split the LLM's evidence into (valid, invalid).
+
+    An item is valid when its sentence is a substring of the abstract it names (title + text).
+    This keeps sentences with decimal numbers such as "P = 0.01" intact. Invalid items are kept
+    with a reason, so we can report how often the LLM makes up evidence.
+    """
+    texts = {str(a["doc_id"]): _squash(f"{a.get('title', '')} {a.get('text', '')}") for a in abstracts}
+    valid, invalid = [], []
+    if not isinstance(evidence, list):
+        return [], [{"item": evidence, "reason": "evidence is not a list"}]
+    for item in evidence:
+        if not isinstance(item, dict):
+            invalid.append({"item": item, "reason": "not an object"})
+            continue
+        doc_id = str(item.get("document_id", "")).strip()
+        sentence = _squash(item.get("sentence", ""))
+        if not sentence:
+            reason = "empty sentence"
+        elif doc_id not in texts:
+            reason = "unknown document"
+        elif sentence not in texts[doc_id]:
+            reason = "sentence not in the abstract"
+        else:
+            valid.append({"document_id": doc_id, "sentence": sentence})
+            continue
+        invalid.append({"item": item, "reason": reason})
+    return valid, invalid
 
 
 class ClaimVerifier:
+    """Ask the LLM about one claim. `client` needs generate_json(prompt) -> (answer, info)."""
 
     def __init__(self, client=None):
+        if client is None:
+            from src.rag.llm_client import DeepSeekClient
+            client = DeepSeekClient()
+        self.client = client
 
-        self.client = client or GeminiClient()
-
-    def verify(
-        self,
-        claim,
-        abstracts
-    ):
+    def verify(self, claim: str, abstracts: list[dict]) -> dict:
         if not isinstance(claim, str) or not claim.strip():
-            raise ValueError("Claim cannot be empty")
-        if not isinstance(abstracts, list):
-            raise ValueError("Abstracts must be a list")
+            raise ValueError("The claim is empty")
+        answer, info = self.client.generate_json(build_prompt(claim, abstracts))
 
-        prompt = build_verification_prompt(
-            claim,
-            abstracts
-        )
-
-        response = self.client.generate_json(
-            prompt
-        )
-
-        label = str(response.get("label", "")).strip().upper()
-        if label == "SUPPORT":
-            label = "SUPPORTS"
-        elif label == "REFUTE" or label == "REFUTES":
-            label = "REFUTES"
-        elif label == "NOT_ENOUGH_INFO":
-            label = "NOT ENOUGH INFO"
-
-        if label not in LABELS:
-            raise ValueError(
-                f"Invalid prediction label: {label}"
-            )
-
-        explanation = response.get(
-            "explanation", ""
-        )
-        if not isinstance(explanation, str):
-            raise ValueError("LLM explanation must be a string")
-
-        evidence = response.get(
-            "evidence", []
-        )
-        if not isinstance(evidence, list):
-            raise ValueError("LLM evidence must be a list")
-
-        valid_doc_ids = set()
-        valid_sentences = set()
-        for item in abstracts:
-            if not isinstance(item, dict) or "doc_id" not in item:
-                raise ValueError("Each abstract must be an object with a doc_id")
-            valid_doc_ids.add(str(item["doc_id"]))
-
-            abstract_text = str(item.get("text", "")).strip()
-            if abstract_text:
-                valid_sentences.add(abstract_text)
-                valid_sentences.update(
-                    sentence.strip()
-                    for sentence in re.findall(
-                        r"[^.!?]+[.!?]?", abstract_text
-                    )
-                    if sentence.strip()
-                )
-
-        # Validate evidence references.
-        for item in evidence:
-            if not isinstance(item, dict):
-                raise ValueError("Evidence item must be an object")
-
-            document_id = str(item.get("document_id", ""))
-            if document_id not in valid_doc_ids:
-                raise ValueError(
-                    "Evidence references an unknown document"
-                )
-
-            sentence = str(item.get("sentence", "")).strip()
-            if not sentence:
-                raise ValueError("Evidence sentence cannot be empty")
-            if sentence not in valid_sentences:
-                raise ValueError(
-                    "Evidence sentence must appear in one of the supplied abstracts"
-                )
-
+        raw_label = answer.get("label", "")
+        label = normalize_label(raw_label)
+        valid, invalid = check_evidence(answer.get("evidence", []), abstracts)
+        explanation = answer.get("explanation", "")
         return {
-            "label": label,
-            "explanation": explanation,
-            "evidence": evidence
+            # An unknown label counts as NOT_ENOUGH_INFO, and is reported in invalid_label.
+            "label": label or "NOT_ENOUGH_INFO",
+            "invalid_label": None if label else str(raw_label),
+            "explanation": explanation if isinstance(explanation, str) else str(explanation),
+            "evidence": valid,
+            "invalid_evidence": invalid,
+            **info,
         }
