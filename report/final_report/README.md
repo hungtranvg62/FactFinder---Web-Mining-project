@@ -25,6 +25,7 @@ merge conflicts. In a shared file (`10_discussion.tex`), write only in your own 
 | `10_discussion.tex` | 10.2 Error analysis, 10.3 Cost | Tuan |
 | `11_demo.tex` | 11 Demo | Tuan |
 | `12_conclusion.tex` | 12 Conclusion | Hung |
+| `13_teamwork.tex` | 13 Teamwork and Contributions (GitHub link, workflow, contribution table) | Hung |
 
 ## How to write
 

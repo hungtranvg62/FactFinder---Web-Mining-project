@@ -3,14 +3,40 @@
 \label{sec:discussion}
 
 \subsection{Answers to the research questions}
-\begin{todo}{Hung, about 1 page}
-One short paragraph per question, RQ1 to RQ5, each with its key numbers and $p$-values.
-For example RQ2: RM3 does not help BM25 (0.675 vs.\ 0.679, $p = 0.59$).
-\end{todo}
+\textbf{RQ1: How do classical methods compare with neural methods?} Neural methods win. All three neural models beat BM25,
+the best lexical method: bge 0.740 and MedCPT 0.737 ($p < 0.001$ for both), and SPLADE-v3
+0.716 ($p = 0.007$). They also find more correct abstracts in the top 100 (Recall@100 0.982 for
+MedCPT against 0.925 for BM25). The gain comes mostly from claims that share few words with their
+correct abstract: on the quarter of claims with the lowest word overlap, BM25 reaches only 0.238
+NDCG@10 and bge 0.432 (Figure~\ref{fig:overlap-ndcg}). On the quarter with the highest overlap,
+BM25 is slightly better (0.963 vs.\ 0.907). A biomedical model is not automatically better: the
+general model bge ties with MedCPT ($p = 0.81$). Among lexical methods, BM25 clearly beats TF-IDF
+(0.600) and LSI (0.533).
+
+\textbf{RQ2: Does pseudo-relevance feedback (RM3) help BM25?} RM3 does not help BM25 (0.675 vs.\ 0.679, $p = 0.59$), and it doubles the time
+per claim (20.0 vs.\ 9.1\,ms). The added words come from the top abstracts, and for hard claims
+these are often wrong, so the classical fix cannot close the word gap.
+
+\textbf{RQ3: Does combining a lexical and a neural ranking beat each one alone?} RRF of BM25 and bge is much better than BM25 (0.739, $p < 0.001$) but ties
+with bge alone ($p = 0.92$): it wins on 50 claims and loses on 54. It does raise Recall@100 to
+0.973, so it is a good input for a second stage, but it does not improve the top 10. We tested
+only RRF, so we cannot say if another fusion method would do better.
+
+\textbf{RQ4: Does a second-stage reranker improve the top 10, and how much slower is it?} Yes. The cross-encoder is the best method in our study: NDCG@10 0.790,
+which is 0.111 more than BM25 and 0.050 more than bge ($p < 0.001$ for both). The price is speed:
+it needs about 1.5 seconds per claim, about 165 times more than BM25. For a demo or a fact
+checker this wait is acceptable; for a web search engine with many users it is not.
+
+\textbf{RQ5: Does better search lead to better claim checking?} Search matters a lot, but small gains in search do not
+show up in claim checking. Without abstracts, the LLM reaches only 0.500 macro-F1. With the BM25
+or bge top 3, it reaches 0.794 and 0.795, even though bge finds a correct abstract in the top 3
+for more claims (229 vs.\ 219). With the correct abstracts it reaches 0.849, so better search
+could add at most about 0.05 macro-F1. Most of the remaining errors come from the LLM itself,
+which often answers NOT ENOUGH INFO when the evidence is indirect.
 
 \subsection{Error analysis by claim type}
 \label{sec:error-analysis}
-As shown in Figure~\ref{fig:overlap-ndcg}, lexical retrieval drops when a claim shares few exact words with its gold abstract, while neural models handle this gap better. To see where each family does well, we split the 300 test claims into groups by three simple cues: claims with numbers (31 claims), claims with words that mix capital letters and digits (82 claims, mostly gene or protein names such as APOE4 or IL-10, but also a few others such as B12), and claims with negation words such as not, no or without (33 claims). The other 170 claims form a fourth group. A claim can be in more than one group. Table~\ref{tab:error-analysis} reports mean test NDCG@10 across all nine methods.
+As shown in Figure~\ref{fig:overlap-ndcg}, lexical retrieval drops when a claim shares few exact words with its gold abstract (the abstract that the SciFact labels mark as correct for the claim), while neural models handle this gap better. To see where each family does well, we split the 300 test claims into groups by three simple cues: claims with numbers (31 claims), claims with words that mix capital letters and digits (82 claims, mostly gene or protein names such as APOE4 or IL-10, but also a few others such as B12), and claims with negation words such as not, no or without (33 claims). The other 170 claims form a fourth group. A claim can be in more than one group. Table~\ref{tab:error-analysis} reports mean test NDCG@10 across all nine methods.
 
 \begin{figure}[!ht]
   \centering
@@ -46,7 +72,7 @@ Among single retrievers, neural models beat lexical baselines in every group. BG
 \label{sec:cost}
 Table~\ref{tab:cost} shows the average time per claim on the 300 test claims (without loading the models and indexes) and the index size on disk. We ran every method on one laptop: an AMD Ryzen 7 7435HS CPU, 16\,GB RAM and an NVIDIA GeForce RTX 4050 Laptop GPU. The neural methods encode the claims in batches on the GPU, while BM25 searches one claim at a time on the CPU, so their times are not directly comparable: the table shows the average time in a batch, not the wait for one single claim. The neural indexes are small: 16\,MB for bge and MedCPT and only 8\,MB for SPLADE, close to BM25 (10.6\,MB) and much smaller than LSI (201.7\,MB). The reranker is by far the slowest method. It needs about 1.5 seconds per claim, about 165 times more than BM25, because it reads 100 claim-abstract pairs for every claim. This is the price of its gain of 0.111 NDCG@10 over BM25.
 
-\begin{table}[!ht]
+\begin{table}[H]
   \centering
   \small
   \caption{Cost of each method on the 300 test claims. A second-stage method's time includes
@@ -56,7 +82,11 @@ Table~\ref{tab:cost} shows the average time per claim on the 300 test claims (wi
 \end{table}
 
 \subsection{Limitations}
-\begin{todo}{Hung, about 0.5 page}
-From \code{docs/report-notes.md}, section 8: small dev set, false negatives in the labels,
-shared abstracts between train and test, one LLM only, and so on.
-\end{todo}
+Our results have these limits:
+\begin{itemize}
+  \item \textbf{Small, single dataset.} We use one biomedical dataset with 300 test claims, and
+        tune on only 100 dev claims, so small differences can be luck. The results may not hold
+        for other fields or for longer documents.
+  \item \textbf{Abstracts only.} The evidence is in abstracts, not full papers. Neural models
+        also cut abstracts longer than 512 tokens (455 abstracts, 8.8\%).
+\end{itemize}

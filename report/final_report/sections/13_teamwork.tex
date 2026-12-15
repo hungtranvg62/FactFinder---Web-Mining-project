@@ -1,0 +1,115 @@
+% Section 13. Owner: Hung.
+\section{Teamwork and Contributions}
+\label{sec:teamwork}
+
+% Link to one pull request of the repository, for example \pr{31}.
+\newcommand{\pr}[1]{\href{https://github.com/hungtranvg62/FactFinder---Web-Mining-project/pull/#1}{\##1}}
+
+All our code, run files, results, slides and this report are in one public GitHub repository:
+\begin{center}
+\url{https://github.com/hungtranvg62/FactFinder---Web-Mining-project}
+\end{center}
+
+\subsection{How we worked with GitHub}
+\label{sec:teamwork-flow}
+
+We worked like a small software team. The rules are in \code{docs/rules.md}, and
+Figure~\ref{fig:git-flow} shows the path of every task.
+
+\begin{figure}[!ht]
+  \centering
+  \begin{tikzpicture}[
+      flowbox/.style={draw=blue!55!black, fill=blue!6, rounded corners=3pt, align=center,
+                   font=\footnotesize, text width=2.15cm, minimum height=1.75cm,
+                   inner sep=2pt, execute at begin node={\hyphenpenalty=10000}},
+      arr/.style={-{Stealth[length=5pt]}, thick, draw=black!65}]
+    \node[flowbox] (issue)  at (0,0)     {\textbf{1. Issue}\\ a task, an owner, a deadline};
+    \node[flowbox] (branch) at (2.72,0)  {\textbf{2. Branch}\\ one per task, from the newest \code{main}};
+    \node[flowbox] (commit) at (5.44,0)  {\textbf{3. Commits}\\ small, one idea each};
+    \node[flowbox] (pr)     at (8.16,0)  {\textbf{4. Pull request}\\ what changed, the dev score};
+    \node[flowbox] (review) at (10.88,0) {\textbf{5. Checks, review}\\ CI rules, Hung approves};
+    \node[flowbox, draw=green!45!black, fill=green!8] (merge) at (13.6,0)
+      {\textbf{6. Merge}\\ into \code{main}, delete the branch};
+    \draw[arr] (issue) to (branch);
+    \draw[arr] (branch) to (commit);
+    \draw[arr] (commit) to (pr);
+    \draw[arr] (pr) to (review);
+    \draw[arr] (review) to (merge);
+    \draw[arr, dashed] (review.south) to[out=-150, in=-30]
+      node[below, font=\small] {changes asked: fix on the same branch} (commit.south);
+  \end{tikzpicture}
+  \caption{Our GitHub workflow. Nobody commits to \code{main} directly. Every change reaches
+  \code{main} through a pull request that passes the automatic checks and the review.}
+  \label{fig:git-flow}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Issues.} Each larger task is a GitHub issue with an owner and a deadline. When a
+        task moved to another member, we wrote it down in the plan and in a pull request (for
+        example, RAG moved from Hoai Anh to Hung in \pr{27}).
+  \item \textbf{Own folders.} Each member edits only their own code folders:
+        \code{src/common/}, \code{src/neural/} and \code{src/rag/} for Hung,
+        \code{src/lexical/} and \code{app/} for Tuan, and \code{src/fusion\_rerank/} for Hoai
+        Anh. So two members rarely change the same file. The shared code in \code{src/common/} was
+        frozen after the first week, and changing it needs all three members to agree.
+  \item \textbf{Branches and commits.} A branch name has the form \code{type/name-task}. For
+        example, \code{feature/hung-dense-bge} is the branch for bge. A commit message has the
+        form \code{type:\ short text}, for example \code{feat:\ add BM25 with Pyserini}.
+  \item \textbf{Automatic checks.} GitHub Actions checks every pull request: the branch name,
+        the commit messages, that no data, models or API keys are pushed, that all links work,
+        and that all Python files compile.
+  \item \textbf{Review.} Hung reviews the pull requests of the other members. GitHub blocks the
+        merge until he approves (set in \code{.github/CODEOWNERS}). In the review, he also checks
+        the numbers again.
+  \item \textbf{Sharing results.} Every method writes its ranking to
+        \code{runs/\{split\}/\{method\}.trec} and its scores to \code{results/}. A script
+        builds all result tables and charts from these files, so nobody edits a table by hand.
+        We chose all settings on the dev claims and ran the test claims once, at the end.
+\end{itemize}
+
+By 15 December 2026, the team had merged 29 pull requests and used 15 issues to track the
+tasks.
+
+\subsection{Contributions}
+\label{sec:contributions}
+
+Table~\ref{tab:contrib} shows what each member did. The pull request numbers link to the work in
+the repository.
+
+\begin{table}[!ht]
+  \centering
+  \small
+  \caption{Contribution of each member. PR: pull request in the repository.}
+  \label{tab:contrib}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.35cm}
+      >{\raggedright\arraybackslash}X
+      >{\raggedright\arraybackslash}p{3.5cm}
+      >{\raggedright\arraybackslash}p{2.05cm}@{}}
+    \toprule
+    Member & Code and experiments & Report and slides & Main PRs \\
+    \midrule
+    Tran Vuong Hung\newline \code{hungtranvg62}
+      & Shared code: data download, dev split, preprocessing, evaluation and t-tests. CI checks
+        and team rules. EDA. Neural retrieval: bge, MedCPT and SPLADE. Reranker: model choice
+        on dev and final runs. Final RRF runs. RAG claim checking. Result tables and charts.
+      & Abstract, Figure~\ref{fig:system}, Sections 1, 3, 5 to 9, 10.1, 10.4, 12 and 13, and
+        the demo figure (Figure~\ref{fig:demo}). Review of the other members' pull requests.
+        Slide template.
+      & \pr{1}, \pr{4}, \pr{5}, \pr{7}, \pr{8}, \pr{9}, \pr{12}, \pr{31}, \pr{35}, \pr{36},
+        \pr{37}, \pr{41}, \pr{46} \\
+    \midrule
+    Tran Ngoc Tuan\newline \code{labrynth205-}\newline \code{ship-it}
+      & Pyserini setup and reference runs. Lexical retrieval: TF-IDF, BM25, BM25 + RM3 and LSI,
+        tuned on dev. Gradio demo app. Error analysis by claim group. Speed and index size.
+      & Sections 2, 4, 10.2, 10.3 and 11.
+      & \pr{6}, \pr{10}, \pr{28}, \pr{30}, \pr{34}, \pr{43}, \pr{44}, \pr{45} \\
+    \midrule
+    Nguyen Hoai Anh\newline \code{rach-1873}
+      & Reciprocal rank fusion (RRF), with $k$ tuned on dev. First version of the cross-encoder
+        reranker, finished by Hung in \pr{31}. First RAG prototype with Gemini (\pr{11}, not
+        merged after RAG moved to Hung).
+      & Final presentation slides.
+      & \pr{26}, \pr{25}, commits in \pr{31} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

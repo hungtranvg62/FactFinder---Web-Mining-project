@@ -9,7 +9,8 @@ claim together with the top 3 retrieved abstracts. It returns a label (SUPPORT, 
 NOT ENOUGH INFO), a short explanation and the evidence sentences, as JSON. We use only the top
 3 to keep the prompt short. The LLM is DeepSeek (\code{deepseek-flash}) with thinking on, which
 means it writes hidden reasoning steps before it answers. The temperature is 0, so the answers
-are close to deterministic.
+are close to deterministic. We keep the same LLM, prompt and settings for all four inputs, so
+only the retrieved abstracts change between runs.
 
 Figure~\ref{fig:prompt} shows the prompt (\code{src/rag/prompt.py}). Its rules ask the LLM to
 use only the given abstracts, to treat an abstract on the same topic as not enough, and to copy

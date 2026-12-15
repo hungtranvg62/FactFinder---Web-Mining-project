@@ -2,19 +2,67 @@
 \section{Introduction}
 \label{sec:intro}
 
-\begin{todo}{Hung, about 1.5 pages}
-Start from the proposal (\code{report/proposal/proposal.tex}, section ``Problem'') and update it.
+Many scientific claims on the web are hard to check, for example
+``\emph{Hypoglycemia increases the risk of dementia}'' (a real claim from our dataset). To check
+such a claim, a reader must first \emph{find} the research papers that talk about it, and then
+\emph{decide} if these papers support the claim or not. The first step is an information
+retrieval problem, the topic of Lecture~2. The second step needs a model that can read and
+judge text. A search engine that only returns papers on the same topic is not enough: the
+claim ``\emph{ALDH1 expression is associated with better breast cancer outcomes}'' shares most
+of its words with an abstract that says the opposite (``\emph{expression of ALDH1 \dots\
+correlated with poor prognosis}'').
+
+\textbf{Task.} The input is one claim, written as a short sentence. The output is (1) a ranked
+list of the abstracts most related to the claim, best first, and (2) a label, SUPPORT,
+CONTRADICT or NOT ENOUGH INFO, with the evidence sentences from the abstracts. For the claim
+about hypoglycemia, the correct output is the abstract ``\emph{Hypoglycemic episodes and risk of
+dementia in older patients with type 2 diabetes mellitus}'' at rank 1, and the label SUPPORT.
+Figure~\ref{fig:system} shows our system, FactFinder, and one test claim.
+
+\textbf{Why this comparison.} The lecture teaches classical, word-based methods such as
+TF-IDF, BM25 and LSI. Modern search engines also use neural models, which compare meanings
+instead of words. Papers usually report one method at a time, with different settings, so it is
+hard to see where each family is strong or weak. We put both families on the same dataset,
+BEIR SciFact~\cite{wadden2020,thakur2021}, with the same top 100 per claim and the same
+evaluation script. SciFact fits this goal: its claims are written by experts, every claim has
+labelled correct abstracts, and the labels for claim checking are given too.
+
+\textbf{Research questions.} Each question tests one part of the pipeline in
+Figure~\ref{fig:system}:
+\begin{enumerate}[label=\textbf{RQ\arabic*.}, leftmargin=3em]
+  \item \textbf{How do classical methods compare with neural methods?} This is the main
+        question of the project. Scientific claims often use other words than their abstracts,
+        and neural models are made for this case, but they were not trained on SciFact.
+  \item \textbf{Does pseudo-relevance feedback (RM3) help BM25?} RM3 is the classical way to fix
+        the word gap: it adds words from the top abstracts to the claim. We want to know if a
+        classical fix can close the gap to neural models.
+  \item \textbf{Does combining a lexical and a neural ranking beat each one alone?} BM25 and bge
+        make different mistakes, so a fusion of both lists could keep the strengths of each.
+  \item \textbf{Does a second-stage reranker improve the top 10, and how much slower is it?}
+        A cross-encoder reads the claim and the abstract together, so it should rank better,
+        but it is much slower. We measure both sides of this trade.
+  \item \textbf{Does better search lead to better claim checking?} We give the claim and the
+        top 3 abstracts to a large language model (LLM), and compare four inputs: no abstracts,
+        BM25, bge, and the correct abstracts. This tells us how much of the final answer depends
+        on search.
+\end{enumerate}
+
+\textbf{Contributions.}
 \begin{itemize}
-  \item \textbf{Motivation:} scientific claims on the web are hard to check. Give one real
-        claim from the dataset (\code{docs/report-notes.md}, section 5).
-  \item \textbf{Task:} input is one claim; output is (1) a ranked list of abstracts and
-        (2) a label, SUPPORT, CONTRADICT or NOT ENOUGH INFO, with evidence sentences.
-        Point to Figure~\ref{fig:system}.
-  \item \textbf{Research questions} RQ1 to RQ5, as in the proposal: lexical vs.\ neural; does
-        RM3 help BM25; does fusion help; does a reranker help, and how much slower is it;
-        does better search give better claim checking.
-  \item \textbf{Contributions:} a fair comparison of 9 methods with one evaluation script,
-        a RAG study with 4 inputs, an error analysis, and a demo app.
-  \item \textbf{Structure:} one sentence per section of this report.
+  \item A fair comparison of 9 search methods (4 lexical, 3 neural, 2 second-stage) on 300 test
+        claims, with one evaluation script and paired $t$-tests. Our BM25, bge and SPLADE scores
+        match the published ones, so the setups are correct.
+  \item A RAG study (retrieval-augmented generation: an LLM answers from retrieved text) with 4
+        inputs, which separates the errors of search from the errors of the LLM.
+  \item An error analysis by claim type and by word overlap, and a cost table (time per claim
+        and index size).
+  \item A demo app where a user types a claim, picks a method and gets the abstracts and a label.
 \end{itemize}
-\end{todo}
+
+\textbf{Structure.} Section~\ref{sec:related} reviews related work. Section~\ref{sec:data}
+describes SciFact and our splits. Sections~\ref{sec:lexical} to~\ref{sec:rerank} describe the
+lexical methods, the neural methods, rank fusion and reranking. Section~\ref{sec:rag} describes
+claim checking with RAG. Section~\ref{sec:results} gives the results, and
+Section~\ref{sec:discussion} answers the research questions, analyses errors and costs, and lists
+the limitations. Section~\ref{sec:demo} shows the demo, and Section~\ref{sec:conclusion}
+concludes.
