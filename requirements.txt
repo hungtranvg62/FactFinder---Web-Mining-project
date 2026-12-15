@@ -8,3 +8,5 @@ tqdm
 sentence-transformers>=3.0
 torch
 transformers
+pandas
+matplotlib
