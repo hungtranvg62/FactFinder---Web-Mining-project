@@ -2,17 +2,32 @@
 \section{Rank Fusion}
 \label{sec:fusion}
 
-\begin{todo}{Hung --- about 1.5 pages}
-\begin{itemize}
-  \item Why fuse: BM25 and bge make different mistakes (link to the overlap analysis).
-  \item RRF formula: $\text{score}(d) = \sum_{r} 1/(k + \text{rank}_r(d))$, here with the BM25
-        and bge runs. The lecture's ``reciprocal ranking'' is the same with $k = 0$.
-  \item $k$ tuned on dev: $k = 10$ was best (dev NDCG@10 0.722). Keep the top 100.
-  \item Result to discuss: on test, RRF beats BM25 ($p<0.001$) but ties with bge on NDCG@10
-        (0.739 vs.\ 0.740, $p = 0.92$); its Recall@100 (0.973) is second only to MedCPT.
-  \item \textbf{To decide:} the proposal promised a comparison with CombSUM, CombMNZ and Borda.
-        This was not run. Either run it on dev, or say clearly why we kept only RRF.
-\end{itemize}
-Code: \code{src/fusion\_rerank/rrf.py}. RRF itself is Hoai Anh's work (PR \#26); write it up
-from her code and PR.
-\end{todo}
+BM25 and bge make different mistakes. bge is much better on claims that share few words with
+their correct abstract, while BM25 is better on claims that share many
+(Figure~\ref{fig:overlap-ndcg}). Rank fusion merges two ranked lists into one, to keep the
+strengths of both.
+
+We use Reciprocal Rank Fusion (RRF)~\cite{cormack2009}. Each abstract $d$ gets a score from its
+rank in the BM25 list and in the bge list:
+\[
+  \text{RRF}(d) = \sum_{r \,\in\, \{\text{BM25},\ \text{bge}\}} \frac{1}{k + \text{rank}_r(d)}
+\]
+An abstract that is high in both lists gets the highest score, and an abstract that is missing
+from a list gets nothing from it. The constant $k$ sets how much the first places count: a
+small $k$ gives them much more weight. The ``reciprocal ranking'' method in the lecture is the
+same formula with $k = 0$. RRF uses only ranks, not scores, so it needs no normalization. This
+matters because BM25 scores are about 10 to 30, while cosine scores are between 0 and 1.
+
+The usual value is $k = 60$. We tuned $k$ on dev, and $k = 10$ was best (dev NDCG@10 0.722).
+We fuse the top 100 of each list and keep the top 100. The code is in
+\code{src/fusion\_rerank/rrf.py}.
+
+On test, RRF is much better than BM25 (NDCG@10 0.739 vs.\ 0.679, $p < 0.001$), but it is not
+better than bge alone (0.740, $p = 0.92$). Compared with bge, it is better on 50 claims and
+worse on 54, so the gains and losses cancel out. Its Recall@100 (0.973) is the second best,
+after MedCPT. So fusion helps to find the correct abstract somewhere in the top 100, but not to
+put it in the top 10.
+
+We planned to compare RRF with score-based fusion (CombSUM, CombMNZ) and Borda count. We did
+not run this comparison because of time, so we cannot say if another fusion method would
+beat bge.

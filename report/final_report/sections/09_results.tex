@@ -5,23 +5,44 @@
 \label{sec:results}
 
 \subsection{Evaluation setup}
-\begin{todo}{Hung --- about 0.5 page}
-NDCG@10 (main score; explain it in 1--2 sentences, it is not in the lecture), Recall@100,
-MRR@10, MAP, P@10; paired t-test against BM25 (explain it in 1--2 sentences). All from
-\code{src/common/evaluate.py} with ranx. Notes: \code{docs/report-notes.md}, section 7.
-\end{todo}
+All methods are scored by the same script (\code{src/common/evaluate.py}, using
+ranx~\cite{bassani2022}) on the 300 test claims.
+\begin{itemize}
+  \item \textbf{NDCG@10} (main score) looks at the top 10. A correct abstract adds more when it
+        is higher in the list, and the total is divided by the best possible total, so 1.0
+        means a perfect ranking.
+  \item \textbf{Recall@100} is the share of correct abstracts found in the top 100. It shows
+        how good a method is as a first stage.
+  \item \textbf{MRR@10} is 1 divided by the rank of the first correct abstract (0 if it is not
+        in the top 10), averaged over claims. \textbf{MAP} and \textbf{P@10} are as in the
+        lecture.
+\end{itemize}
+To check if a difference between two methods is real or just luck, we use a paired $t$-test.
+For each claim, we take the difference in NDCG@10 between the two methods, and test if the mean
+difference is different from zero. We call a difference significant when $p < 0.05$.
 
 \subsection{Retrieval results}
-\begin{todo}{Hung --- about 2 pages}
-\begin{itemize}
-  \item Describe Table~\ref{tab:retrieval} and Figure~\ref{fig:ndcg}: the reranker is best;
-        every neural method beats BM25; RM3 does not help; LSI is the weakest; RRF ties with bge.
-  \item Our numbers vs.\ published ones: BM25 0.679 (Pyserini 0.679), bge 0.740 (0.741),
-        SPLADE-v3 0.716 (0.714), MedCPT 0.737 (paper: 0.724).
-  \item \textbf{To decide:} the proposal promised a P-R curve. Our evaluation script does not
-        make one yet. Either add it, or remove it from the report.
-\end{itemize}
-\end{todo}
+Table~\ref{tab:retrieval} and Figure~\ref{fig:ndcg} show five main findings.
+
+\textbf{1. The reranker is the best method.} It has the highest NDCG@10 (0.790), MRR@10 and
+MAP, and it is significantly better than both BM25 and bge ($p < 0.001$).
+
+\textbf{2. All three neural methods beat BM25.} bge (0.740) and MedCPT (0.737) are about equal
+($p = 0.81$), and SPLADE-v3 (0.716) is between BM25 and them. MedCPT has the best Recall@100
+(0.982, against 0.925 for BM25, $p < 0.001$).
+
+\textbf{3. BM25 is the best lexical method.} TF-IDF (0.600) is clearly worse: BM25 limits the
+effect of a repeated word and corrects for long abstracts. RM3 query expansion does not help
+(0.675, $p = 0.59$), probably because its new words come from the top abstracts, which are
+often wrong for hard claims. LSI is the weakest (0.533): it squeezes all words into a small
+number of topics, so it can lose the exact gene and protein names that many claims depend on.
+
+\textbf{4. RRF ties with bge} (0.739 vs.\ 0.740, $p = 0.92$), but finds more correct abstracts
+in the top 100 (Recall@100 0.973).
+
+\textbf{5. Our numbers match published ones.} BM25 0.679 (Pyserini 0.679), bge 0.740 (0.741),
+SPLADE-v3 0.716 (0.714) and MedCPT 0.737 (MedCPT paper 0.724). So our setups are correct, and
+the comparison is fair.
 
 \begin{table}[!ht]
   \centering
@@ -40,11 +61,29 @@ MRR@10, MAP, P@10; paired t-test against BM25 (explain it in 1--2 sentences). Al
 \end{figure}
 
 \subsection{RAG results}
-\begin{todo}{Hung --- about 1 page}
-Describe Table~\ref{tab:rag} and Figure~\ref{fig:rag}: the abstracts add about 0.29 macro-F1;
-BM25 and bge give the same scores even though bge searches better; gold is the upper limit.
-Only 1 of 768 evidence sentences was not in the abstracts.
-\end{todo}
+Table~\ref{tab:rag} and Figure~\ref{fig:rag} show four findings.
+
+\textbf{Retrieval matters a lot.} With only the claim, the LLM reaches 0.563 accuracy and 0.500
+macro-F1. It almost never answers NOT ENOUGH INFO (20 of 300 times), so it guesses from its own
+knowledge. Its accuracy is above the 44.5\% of SciFact's claim-only model, so the LLM knows some
+of the science, but it cannot replace the abstracts. With the top 3 abstracts, macro-F1 rises
+by about 0.29, to 0.794 with BM25 and 0.795 with bge.
+
+\textbf{BM25 and bge give the same RAG score}, even though bge finds a correct abstract in the
+top 3 for more claims (229 vs.\ 219). The two inputs give the same label for 266 of the 300
+claims, and on the other 34 claims each one is right 16 times. The extra hits of bge are few,
+and for the 112 NOT ENOUGH INFO claims the right answer does not depend on what is found. One
+claim does show the gap: for claim 1088 (Figure~\ref{fig:system}), BM25 ranks the correct
+abstract only 72nd and the LLM answers NOT ENOUGH INFO, while bge ranks it first and the LLM correctly
+answers CONTRADICT.
+
+\textbf{Correct abstracts set the upper limit.} With them, the LLM reaches 0.850 accuracy and
+0.849 macro-F1. So better search could add at most about 0.05; the other errors come from the
+LLM itself. 29 of its 45 errors are NOT ENOUGH INFO answers for claims that do have evidence,
+so the LLM is careful and often asks for more direct evidence than the labels need.
+
+\textbf{The evidence is real.} Only 1 of the 768 evidence sentences was not in the given
+abstracts.
 
 \begin{table}[!ht]
   \centering

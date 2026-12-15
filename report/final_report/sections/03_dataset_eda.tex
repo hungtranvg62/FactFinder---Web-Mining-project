@@ -3,35 +3,82 @@
 \label{sec:data}
 
 \subsection{SciFact}
-\begin{todo}{Hung --- about 0.5 page}
-How SciFact was made and why we trust it: \code{docs/report-notes.md}, sections 1--2
-(the long quote in section 2 can be shortened). BEIR v1.0.0 version, MD5 check.
-\end{todo}
+We use SciFact~\cite{wadden2020} in the version of the BEIR benchmark~\cite{thakur2021}
+(v1.0.0; we checked the MD5 sum of the download). Experts read sentences in research papers
+that cite other papers, and rewrote them as short claims, for example ``ALDH1 expression is
+associated with better breast cancer outcomes.'' They did not see the cited abstract, so the
+claims use their own words. Each claim was then labelled against the abstracts it cites:
+SUPPORT, CONTRADICT, or no evidence (we call this NOT ENOUGH INFO), together with the evidence
+sentences. The CONTRADICT claims were written by hand as negations of real claims. Other
+abstracts from the same papers were added as distractors, to make search harder.
+
+We trust the labels for three reasons~\cite{wadden2020}. The seed papers come from well-known
+journals such as Nature, Cell and The Lancet. The annotators were trained and checked, and
+they agreed well (Cohen's $\kappa = 0.75$ for the labels). And a model that sees only the claim
+reaches just 44.5\% accuracy, so the labels cannot be guessed from the claim's words alone.
+Note that a label says what an abstract reports, not whether the claim is true in the real
+world.
 
 \subsection{Our splits}
-\begin{todo}{Hung --- table + 2 sentences}
-Table: corpus 5,183 abstracts; train 709 claims; dev 100 claims (taken from train, seed 42);
-test 300 claims with 339 relevant pairs. Test labels: 124 SUPPORT, 64 CONTRADICT, 112 NOT
-ENOUGH INFO. Rule: tune on dev, run test once. Source: \code{docs/report-notes.md}, sections 3 and 7.
-\end{todo}
+BEIR gives 809 training claims and 300 test claims, but no development (dev) set. We took 100
+training claims as our dev set (stratified by label, random seed 42), so 709 training claims
+remain (Table~\ref{tab:splits}). We follow one rule: all settings are chosen on dev, and the
+test set is run only once, at the end. A relevant pair is a claim and one abstract that it
+cites.
+
+\begin{table}[!ht]
+  \centering
+  \small
+  \caption{Our splits. The corpus has 5,183 abstracts, shared by all splits.}
+  \label{tab:splits}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Split & Claims & Relevant pairs & SUPPORT & CONTRADICT & NOT ENOUGH INFO \\
+    \midrule
+    Train & 709 & 808 & 291 & 152 & 266 \\
+    Dev & 100 & 111 & 41 & 21 & 38 \\
+    Test & 300 & 339 & 124 & 64 & 112 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{What the data looks like}
-\begin{todo}{Hung --- about 1.5 pages with the figures below}
-One short paragraph per figure, with its message from \code{docs/report-notes.md}, section 9.
-Numbers: section 3. Also say that train and test claims share abstracts (section 4).
-\end{todo}
+\textbf{Labels.} The three splits have almost the same label mix: about 41\% SUPPORT, 21\%
+CONTRADICT and 38\% NOT ENOUGH INFO (Figure~\ref{fig:labels}). So our small dev set is a fair
+copy of the test set.
+
+\textbf{Lengths.} Claims are short, about 12 words (3 to 39), while abstracts are long, about
+200 words (26 to 1,524) (Figure~\ref{fig:lengths}). Matching a short query to a long document
+is the core difficulty. 455 abstracts (8.8\%) are longer than 512 tokens, the input limit of
+our neural models, so their end is cut off.
+
+\textbf{Correct abstracts per claim.} 277 of the 300 test claims have only one correct
+abstract (Figure~\ref{fig:overlap}, left). So even a perfect system has a P@10 of at most 0.113
+on average. This is why NDCG@10, not P@10, is our main score.
+
+\textbf{Word overlap.} We counted how many of a claim's words (without stopwords, after
+stemming) appear in its correct abstract. On average, 42\% of the words are missing, and 48 of
+the 339 test pairs share less than 30\% (Figure~\ref{fig:overlap}, right). A method that only
+matches words will miss these pairs. This is the main reason to expect neural methods, which
+match meaning, to beat BM25.
+
+\textbf{Shared abstracts.} SciFact makes several claims from one citation sentence, and BEIR
+puts these sibling claims in both train and test. So 196 of the 300 test claims have a correct
+abstract that is also correct for a train or dev claim. This does not affect our methods,
+because they are all used zero-shot (they never learn from our training claims). But it would
+make a model fine-tuned on the training claims look too good.
 
 \begin{figure}[!ht]
   \centering
   \includegraphics[width=0.85\linewidth]{eda/fig1_labels_by_split.png}
-  \caption{Labels in each split. TODO (Hung): one-sentence message.}
+  \caption{Train, dev and test have the same label mix, so dev is a fair copy of test.}
   \label{fig:labels}
 \end{figure}
 
 \begin{figure}[!ht]
   \centering
   \includegraphics[width=\linewidth]{eda/fig2_lengths.png}
-  \caption{Claims are short and abstracts are long. TODO (Hung): add the numbers.}
+  \caption{Claims are short (about 12 words) and abstracts are long (about 200 words).}
   \label{fig:lengths}
 \end{figure}
 
@@ -44,7 +91,6 @@ Numbers: section 3. Also say that train and test claims share abstracts (section
     \includegraphics[width=\linewidth]{eda/fig4_word_overlap.png}
   \end{minipage}
   \caption{\textbf{Left:} 277 of the 300 test claims have only one correct abstract.
-  \textbf{Right:} on average, 42\% of a claim's words are missing from its correct abstract.
-  TODO (Hung): check the wording.}
+  \textbf{Right:} on average, 42\% of a claim's words are missing from its correct abstract.}
   \label{fig:overlap}
 \end{figure}
