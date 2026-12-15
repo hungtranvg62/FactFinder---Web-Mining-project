@@ -1,0 +1,18 @@
+% Section 6. Owner: Hung.
+\section{Rank Fusion}
+\label{sec:fusion}
+
+\begin{todo}{Hung --- about 1.5 pages}
+\begin{itemize}
+  \item Why fuse: BM25 and bge make different mistakes (link to the overlap analysis).
+  \item RRF formula: $\text{score}(d) = \sum_{r} 1/(k + \text{rank}_r(d))$, here with the BM25
+        and bge runs. The lecture's ``reciprocal ranking'' is the same with $k = 0$.
+  \item $k$ tuned on dev: $k = 10$ was best (dev NDCG@10 0.722). Keep the top 100.
+  \item Result to discuss: on test, RRF beats BM25 ($p<0.001$) but ties with bge on NDCG@10
+        (0.739 vs.\ 0.740, $p = 0.92$); its Recall@100 (0.973) is second only to MedCPT.
+  \item \textbf{To decide:} the proposal promised a comparison with CombSUM, CombMNZ and Borda.
+        This was not run. Either run it on dev, or say clearly why we kept only RRF.
+\end{itemize}
+Code: \code{src/fusion\_rerank/rrf.py}. RRF itself is Hoai Anh's work (PR \#26); write it up
+from her code and PR.
+\end{todo}

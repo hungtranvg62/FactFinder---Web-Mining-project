@@ -1,0 +1,27 @@
+% Section 8. Owner: Hung.
+\section{Claim Checking with RAG}
+\label{sec:rag}
+
+\subsection{Setup}
+\begin{todo}{Hung --- about 1 page}
+\begin{itemize}
+  \item The LLM (DeepSeek, \code{deepseek-flash} with thinking) reads the claim and the top~3
+        abstracts, and returns JSON: label, explanation, evidence sentences.
+  \item The prompt (\code{src/rag/prompt.py}): use only the abstracts; a related topic is not
+        enough; copy evidence sentences word for word. Show the prompt in a figure or box.
+  \item Checks (\code{src/rag/verifier.py}): the label must be valid, and each evidence
+        sentence must really be in the given abstracts.
+\end{itemize}
+\end{todo}
+
+\subsection{Four inputs}
+\begin{todo}{Hung --- about 0.5 page}
+No retrieval (claim only), BM25 top 3, bge top 3 (the best single retriever when this ran;
+the reranker came later), and the correct (gold) abstracts. The claim-only input checks if
+the LLM uses its own knowledge (SciFact's claim-only model got 44.5\%).
+\end{todo}
+
+\subsection{Metrics}
+\begin{todo}{Hung --- 3 sentences}
+Accuracy and macro-F1 over the three labels; the prompt was tested on dev, test was run once.
+\end{todo}

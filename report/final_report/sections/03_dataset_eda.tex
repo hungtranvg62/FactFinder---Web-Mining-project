@@ -1,0 +1,50 @@
+% Section 3. Owner: Hung.
+\section{Dataset and Exploratory Data Analysis}
+\label{sec:data}
+
+\subsection{SciFact}
+\begin{todo}{Hung --- about 0.5 page}
+How SciFact was made and why we trust it: \code{docs/report-notes.md}, sections 1--2
+(the long quote in section 2 can be shortened). BEIR v1.0.0 version, MD5 check.
+\end{todo}
+
+\subsection{Our splits}
+\begin{todo}{Hung --- table + 2 sentences}
+Table: corpus 5,183 abstracts; train 709 claims; dev 100 claims (taken from train, seed 42);
+test 300 claims with 339 relevant pairs. Test labels: 124 SUPPORT, 64 CONTRADICT, 112 NOT
+ENOUGH INFO. Rule: tune on dev, run test once. Source: \code{docs/report-notes.md}, sections 3 and 7.
+\end{todo}
+
+\subsection{What the data looks like}
+\begin{todo}{Hung --- about 1.5 pages with the figures below}
+One short paragraph per figure, with its message from \code{docs/report-notes.md}, section 9.
+Numbers: section 3. Also say that train and test claims share abstracts (section 4).
+\end{todo}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{eda/fig1_labels_by_split.png}
+  \caption{Labels in each split. TODO (Hung): one-sentence message.}
+  \label{fig:labels}
+\end{figure}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\linewidth]{eda/fig2_lengths.png}
+  \caption{Claims are short and abstracts are long. TODO (Hung): add the numbers.}
+  \label{fig:lengths}
+\end{figure}
+
+\begin{figure}[!ht]
+  \centering
+  \begin{minipage}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{eda/fig3_correct_per_claim.png}
+  \end{minipage}\hfill
+  \begin{minipage}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{eda/fig4_word_overlap.png}
+  \end{minipage}
+  \caption{\textbf{Left:} 277 of the 300 test claims have only one correct abstract.
+  \textbf{Right:} on average, 42\% of a claim's words are missing from its correct abstract.
+  TODO (Hung): check the wording.}
+  \label{fig:overlap}
+\end{figure}
